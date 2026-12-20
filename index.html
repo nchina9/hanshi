@@ -435,6 +435,7 @@
       <h1>한시 · 명문장 낭독·타자 학습관</h1>
       <p>모범 낭독 듣기(1.0x / 0.7x) · 우리말 발음 · AI 음성 인식 · 중문 타자 측정 · 구글 시트 자동 정렬</p>
       <div class="top-actions">
+        <a href="https://docs.google.com/spreadsheets/d/1rzrLzlytUBQvYT5IXndOD7o1OIL40d7Q4D8c-n5O0wA/copy?gid=0#gid=0" target="_blank" rel="noopener noreferrer" style="text-decoration:none;"><button type="button" class="primary">📋 타교사용 시트 사본 만들기</button></a>
         <button class="jade" onclick="openModal('gasModal')">📘 앱스크립트 만드는 법 & GAS 코드</button>
         <button onclick="openModal('customModal')">➕ 교사 문장 직접 추가</button>
       </div>
@@ -455,8 +456,8 @@
       </div>
       <div class="grid-2">
         <div>
-          <label for="classInput">학급 (예: 1학년1반)</label>
-          <input type="text" id="classInput" placeholder="예: 1학년1반" />
+          <label for="classInput">학급 / 시트명 (예: 2-2)</label>
+          <input type="text" id="classInput" placeholder="예: 2-2" />
         </div>
         <div>
           <label for="studentId">학번</label>
@@ -705,7 +706,7 @@
         <li>상단 함수 선택 창에서 <strong>setupEmptyTemplate</strong>을 고르고 <strong>[실행]</strong>을 눌러 빈 양식(<code>사용안내</code>, <code>문장관리</code>, <code>공유문장</code>)을 생성합니다.</li>
         <li>우측 상단 <strong>[배포] → [새 배포]</strong>에서 유형: <strong>웹 앱</strong>, 액세스 권한: <strong>모든 사용자(Anyone)</strong>로 설정해 배포합니다.</li>
         <li>발급된 <strong>웹 앱 URL</strong>을 복사해 위 설정 칸에 붙여 넣으면, 학생 제출 시 <strong>학급별 탭 자동 생성 + 학번순 정렬</strong>과 <strong>교사 간 문장 상호 교류</strong>가 모두 작동합니다.</li>
-        <li><strong>타교사 공유 시:</strong> 원본 학생 기록 탭을 모두 삭제한 빈 시트 사본의 주소 끝에 <code>/copy</code>를 붙여 공유하시면 학생 자료가 넘어가지 않으며, 앱의 원본 100선과 기본 5수는 코드에 잠겨 있어 원작가(신윤기) 외에는 수정할 수 없습니다.</li>
+        <li><strong>타교사 공유용 빈 시트 사본 만들기:</strong> <a href="https://docs.google.com/spreadsheets/d/1rzrLzlytUBQvYT5IXndOD7o1OIL40d7Q4D8c-n5O0wA/copy?gid=0#gid=0" target="_blank" rel="noopener noreferrer" style="color: var(--accent-red); font-weight: bold;">여기를 클릭해 시트 사본 복사하기</a> (원본 학생 기록이 넘어가지 않으며, 원본 100선과 기본 5수는 코드에 잠겨 있습니다.)</li>
       </ol>
       <textarea readonly rows="12" style="font-family: monospace; font-size: 0.76rem; margin-bottom: 10px;">
 const HEADERS = ['제출일시','학급','학번','이름','작품/문장제목','원문(한자)','음성인식결과(STT)','낭독정확도(%)','타자속도(타/분)','타자정확도(%)','타자시간(초)','감상메모'];
@@ -765,8 +766,15 @@ function doPost(e) {
     return ContentService.createTextOutput(JSON.stringify({status:'success'})).setMimeType(ContentService.MimeType.JSON);
   }
 
-  // 학생 낭독·타자 결과 저장
-  let cls = (data.className || '미분류').trim();
+  // 학생 낭독·타자 결과 저장 (시트명 예시: 2-2)
+  let cls = (data.className || '').trim();
+  if (!cls && data.studentId && /^\d{4,5}$/.test(String(data.studentId).trim())) {
+    const idStr = String(data.studentId).trim();
+    const grade = idStr.slice(0, 1);
+    const room = idStr.length === 5 ? parseInt(idStr.slice(1, 3), 10) : parseInt(idStr.slice(1, 2), 10);
+    cls = grade + '-' + room;
+  }
+  if (!cls) cls = '미분류';
   let sheet = ss.getSheetByName(cls);
   if (!sheet) {
     sheet = ss.insertSheet(cls);
@@ -1451,6 +1459,8 @@ function doPost(e) {
         lastAccuracy = calcSimilarity(target, spoken);
         document.getElementById("transcriptText").textContent = transcript;
         document.getElementById("accuracyBadge").textContent = lastAccuracy + "% (" + (evalMode === "strict" ? "엄격" : "관대") + ")";
+        // 학생 읽기 테스트 결과 시트 자동 기록 (URL 입력 시)
+        submitToSheet(true);
       };
       rec.onend = () => {
         activeRecognition = null;
@@ -1609,12 +1619,22 @@ function doPost(e) {
       closeModal("customModal");
     }
 
-    async function submitToSheet() {
+    async function submitToSheet(isAuto = false) {
       const url = document.getElementById("gasUrl").value.trim();
-      if (!url) return alert("구글 시트 웹앱 URL을 먼저 입력해 주세요.");
+      if (!url) {
+        if (!isAuto) alert("구글 시트 웹앱 URL을 먼저 입력해 주세요.");
+        return;
+      }
+      const studentId = document.getElementById("studentId").value.trim();
+      let className = document.getElementById("classInput").value.trim();
+      if (!className && /^\d{4,5}$/.test(studentId)) {
+        const grade = studentId.slice(0, 1);
+        const room = studentId.length === 5 ? parseInt(studentId.slice(1, 3), 10) : parseInt(studentId.slice(1, 2), 10);
+        className = grade + "-" + room;
+      }
       const payload = {
-        className: document.getElementById("classInput").value.trim(),
-        studentId: document.getElementById("studentId").value.trim(),
+        className: className,
+        studentId: studentId,
         studentName: document.getElementById("studentName").value.trim(),
         title: currentPoem.title,
         hanzi: currentPoem.lines.map(l => l.h.replace(/\//g, "")).join(" "),
@@ -1632,9 +1652,14 @@ function doPost(e) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
         });
-        alert("낭독 및 타자 측정 결과가 제출되었습니다! 구글 시트에서 학급별 탭을 확인하세요.");
+        if (isAuto) {
+          const badge = document.getElementById("accuracyBadge");
+          if (badge) badge.textContent += " · 시트 자동저장됨";
+        } else {
+          alert("낭독 및 타자 측정 결과가 제출되었습니다! 구글 시트에서 [" + (className || "미분류") + "] 탭을 확인하세요.");
+        }
       } catch (e) {
-        alert("제출 중 오류가 발생했습니다: " + e.message);
+        if (!isAuto) alert("제출 중 오류가 발생했습니다: " + e.message);
       }
     }
 
