@@ -6,6 +6,7 @@
   <title>한시·명문장 낭독·녹음 및 중문 타자 학습관</title>
   <!-- pinyin-pro: 교사 커스텀 문장 입력 시 병음 자동 생성 -->
   <script src="https://unpkg.com/pinyin-pro@3.19.6/dist/index.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
       --bg-paper: #f6f1e7;
@@ -395,6 +396,70 @@
       color: var(--ink-light);
     }
 
+    .selected-quotes-panel {
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: #f3ede2;
+      border: 1px dashed var(--accent-gold);
+      border-radius: 10px;
+      font-size: 0.88rem;
+    }
+    .selected-quote-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #fffdf8;
+      border: 1px solid var(--border-soft);
+      border-radius: 20px;
+      padding: 3px 10px;
+      margin: 4px 4px 0 0;
+      font-size: 0.82rem;
+    }
+    .selected-quote-chip button {
+      padding: 0 5px;
+      font-size: 0.75rem;
+      border: none;
+      background: transparent;
+      color: var(--accent-red);
+      cursor: pointer;
+    }
+    .qr-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 14px;
+      background: #fff;
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      margin-top: 10px;
+    }
+    #printArea { display: none; }
+    @media print {
+      body * { visibility: hidden !important; }
+      #printArea, #printArea * { visibility: visible !important; }
+      #printArea {
+        display: block !important;
+        position: absolute;
+        left: 0; top: 0; width: 100%;
+        padding: 20px;
+        background: #fff !important;
+        color: #111 !important;
+      }
+      .print-item {
+        border-bottom: 1px solid #ccc;
+        padding: 12px 0;
+        page-break-inside: avoid;
+      }
+      .print-title { font-size: 1.2rem; font-weight: bold; color: #000; }
+      .print-meta { font-size: 0.85rem; color: #555; margin-bottom: 6px; }
+      .print-hanzi { font-size: 1.35rem; font-weight: bold; margin-bottom: 3px; }
+      .print-pinyin { font-size: 0.95rem; color: #2a5d50; }
+      .print-hangul { font-size: 0.9rem; color: #8c271b; }
+      .print-meaning { font-size: 0.9rem; color: #333; margin-top: 2px; }
+    }
+
     @media (max-width: 600px) {
       header h1 { font-size: 1.45rem; }
       .hanzi { font-size: 1.3rem; }
@@ -451,6 +516,7 @@
         <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
           <input type="text" id="teacherGoogleId" placeholder="구글 아이디 또는 이메일 입력" style="width:210px; padding:6px 10px; font-size:0.85rem;" />
           <button class="jade" onclick="enterTeacherMode()">입장하기</button>
+          <button onclick="openMySheet()">📊 내 시트 연결/열기</button>
           <button onclick="setAuthorAutoSheet()">🔑 원작자(신윤기) 자동 시트 연결</button>
         </div>
       </div>
@@ -469,7 +535,7 @@
         </div>
         <div>
           <label for="gasUrl">구글 시트 웹앱 URL (교사용)</label>
-          <input type="text" id="gasUrl" placeholder="https://script.google.com/macros/s/.../exec" />
+          <input type="text" id="gasUrl" placeholder="https://script.google.com/macros/s/.../exec" oninput="saveGasUrl()" />
         </div>
       </div>
     </div>
@@ -514,9 +580,21 @@
           💡 <strong>원본 100선</strong>은 원작가(신윤기) 외 수정이 잠겨 있으며, 개별 교사가 추가한 문장은 <strong>[공유문장]</strong> 탭을 통해 상호 교류됩니다.
         </span>
         <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+          <button onclick="addCurrentQuoteToSelection()">☑️ 현재 명문장 선택목록에 담기</button>
           <button class="jade" onclick="openModal('shareQuoteModal')">➕ 명문장 추가 (교사 상호교류)</button>
           <button onclick="loadSharedQuotes(true)">🔄 공유 문장 불러오기</button>
         </div>
+      </div>
+      <div class="selected-quotes-panel hidden" id="selectedQuotesPanel">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+          <strong>📌 선택한 명문장 목록 (<span id="selectedCount">0</span>개)</strong>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button onclick="printSelectedQuotesPDF()">🖨️ 선택한 명문장 PDF 인쇄</button>
+            <button class="jade" onclick="openQRModal('selected')">📱 선택 문장 학생용 QR</button>
+            <button onclick="clearSelectedQuotes()">전체 비우기</button>
+          </div>
+        </div>
+        <div id="selectedQuotesChips"></div>
       </div>
     </div>
 
@@ -531,6 +609,8 @@
           <button id="togglePinyin" class="active" onclick="toggleLayer('pinyin')">병음</button>
           <button id="toggleHangul" class="active" onclick="toggleLayer('hangul-pron')">한글발음</button>
           <button id="toggleMeaning" class="active" onclick="toggleLayer('meaning')">뜻</button>
+          <button onclick="printCurrentPoemPDF()" title="현재 한시/문장만 PDF 인쇄">🖨️ PDF 인쇄</button>
+          <button class="jade" onclick="openQRModal('current')" title="현재 한시/문장 학생용 QR 생성">📱 학생용 QR</button>
         </div>
       </div>
 
@@ -792,6 +872,27 @@ function doPost(e) {
     </div>
   </div>
 
+  <!-- PDF 인쇄 전용 영역 -->
+  <div id="printArea"></div>
+
+  <!-- 학생용 QR 코드 모달 -->
+  <div class="modal-backdrop hidden" id="qrModal">
+    <div class="modal" style="max-width:440px; text-align:center;">
+      <h2 id="qrModalTitle">📱 학생용 QR 코드</h2>
+      <p style="font-size:0.86rem; color:var(--ink-mid); margin-bottom:8px;">
+        학생들이 스마트폰으로 스캔하면 선택한 한시/명문장 화면으로 바로 연결됩니다.
+      </p>
+      <div class="qr-box">
+        <div id="qrCanvasContainer"></div>
+      </div>
+      <div style="margin-top:10px; font-size:0.78rem; word-break:break-all; color:var(--ink-mid);" id="qrLinkText"></div>
+      <div style="display:flex; gap:8px; justify-content:center; margin-top:12px;">
+        <button onclick="copyQRLink()">🔗 링크 복사</button>
+        <button class="primary" onclick="closeModal('qrModal')">닫기</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // 원작가(신윤기) 원본 데이터 - 외부 수정 방지 (Object.freeze)
     const BASIC_POEMS = Object.freeze([
@@ -1047,10 +1148,52 @@ function doPost(e) {
           badge.style.color = "var(--accent-jade)";
         }
       }
-      const savedAuthorUrl = localStorage.getItem("authorGasUrl");
-      if (savedAuthorUrl && document.getElementById("gasUrl")) {
-        document.getElementById("gasUrl").value = savedAuthorUrl;
+      // 자신 PC에 저장해 둔 exec URL 계속 유지
+      const savedGasUrl = localStorage.getItem("teacherGasUrl") || localStorage.getItem("authorGasUrl") || "";
+      if (savedGasUrl && document.getElementById("gasUrl")) {
+        document.getElementById("gasUrl").value = savedGasUrl;
       }
+
+      // 학생용 QR 접속 파라미터 처리 (?poem=인덱스 또는 ?quotes=주제:인덱스,... 또는 ?gas=...)
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const pGas = params.get("gas");
+        if (pGas) {
+          document.getElementById("gasUrl").value = pGas;
+        }
+        const pPoem = params.get("poem");
+        const pQuotes = params.get("quotes");
+        if (pPoem !== null && BASIC_POEMS[Number(pPoem)]) {
+          const idx = Number(pPoem);
+          const btns = document.querySelectorAll("#basicTabs button");
+          if (btns[idx]) {
+            btns.forEach(b => b.classList.remove("active"));
+            btns[idx].classList.add("active");
+          }
+          renderPoem(BASIC_POEMS[idx]);
+        } else if (pQuotes) {
+          const pairs = pQuotes.split(",").filter(Boolean);
+          const loadedLines = [];
+          const loadedTitles = [];
+          pairs.forEach(pair => {
+            const [topic, idxStr] = pair.split(":");
+            const list = getCombinedQuotes(decodeURIComponent(topic || ""));
+            const q = list[Number(idxStr)];
+            if (q) {
+              loadedLines.push({ h: q.h, p: q.p, k: q.k, m: q.m });
+              loadedTitles.push(q.title);
+            }
+          });
+          if (loadedLines.length) {
+            document.querySelectorAll("#basicTabs button").forEach(b => b.classList.remove("active"));
+            renderPoem({
+              title: loadedTitles.length === 1 ? loadedTitles[0] : `선정 명문장 (${loadedTitles.length}개)`,
+              meta: "교사 지정 학생용 QR 학습 과제",
+              lines: loadedLines
+            });
+          }
+        }
+      } catch (e) {}
     }
 
     function renderPoem(poem) {
@@ -1661,6 +1804,169 @@ function doPost(e) {
       } catch (e) {
         if (!isAuto) alert("제출 중 오류가 발생했습니다: " + e.message);
       }
+    }
+
+    // exec URL PC 자동 유지
+    function saveGasUrl() {
+      const val = document.getElementById("gasUrl").value.trim();
+      if (val) localStorage.setItem("teacherGasUrl", val);
+    }
+
+    // 사본 복사한 교사가 시트 연결 버튼 누르면 자신의 시트로 바로 이동
+    function openMySheet() {
+      const savedSheetUrl = localStorage.getItem("teacherMySheetUrl") || "";
+      if (savedSheetUrl) {
+        window.open(savedSheetUrl, "_blank", "noopener,noreferrer");
+        return;
+      }
+      const input = prompt("복사하신 본인 구글 시트 주소(URL)를 입력해 주세요.\n(한 번 입력하면 이 PC에 저장되어 다음부터 바로 열립니다.)");
+      if (input && input.trim()) {
+        const cleanUrl = input.trim();
+        localStorage.setItem("teacherMySheetUrl", cleanUrl);
+        window.open(cleanUrl, "_blank", "noopener,noreferrer");
+      }
+    }
+
+    // 다중 선택 명문장 관리
+    let selectedQuotes = [];
+    let currentQuoteRef = null; // { topic, idx, quote }
+
+    function addCurrentQuoteToSelection() {
+      const topic = document.getElementById("topicSelect").value;
+      const idx = document.getElementById("quoteSelect").value;
+      if (!topic || idx === "") {
+        alert("먼저 주제와 명문장을 선택해 주세요.");
+        return;
+      }
+      const q = getCombinedQuotes(topic)[Number(idx)];
+      if (!q) return;
+      const key = `${topic}:${idx}`;
+      if (selectedQuotes.some(item => item.key === key)) {
+        alert("이미 선택 목록에 담긴 문장입니다.");
+        return;
+      }
+      selectedQuotes.push({ key, topic, idx: Number(idx), q });
+      renderSelectedQuotes();
+    }
+
+    function removeSelectedQuote(key) {
+      selectedQuotes = selectedQuotes.filter(item => item.key !== key);
+      renderSelectedQuotes();
+    }
+
+    function clearSelectedQuotes() {
+      selectedQuotes = [];
+      renderSelectedQuotes();
+    }
+
+    function renderSelectedQuotes() {
+      const panel = document.getElementById("selectedQuotesPanel");
+      const countEl = document.getElementById("selectedCount");
+      const chipsEl = document.getElementById("selectedQuotesChips");
+      if (!panel || !countEl || !chipsEl) return;
+      countEl.textContent = selectedQuotes.length;
+      panel.classList.toggle("hidden", selectedQuotes.length === 0);
+      chipsEl.innerHTML = selectedQuotes.map(item => `
+        <span class="selected-quote-chip">
+          ${item.q.title}
+          <button type="button" onclick="removeSelectedQuote('${item.key}')" title="제거">✕</button>
+        </span>
+      `).join("");
+    }
+
+    // PDF 인쇄: 현재 한시/문장
+    function printCurrentPoemPDF() {
+      const area = document.getElementById("printArea");
+      const linesHtml = currentPoem.lines.map(l => `
+        <div class="print-item">
+          <div class="print-hanzi">${l.h}</div>
+          <div class="print-pinyin">${l.p || ""}</div>
+          <div class="print-hangul">${l.k ? "[" + l.k + "]" : ""}</div>
+          <div class="print-meaning">${l.m || ""}</div>
+        </div>
+      `).join("");
+      area.innerHTML = `
+        <div class="print-title">${currentPoem.title}</div>
+        <div class="print-meta">${currentPoem.meta || ""}</div>
+        ${linesHtml}
+      `;
+      window.print();
+    }
+
+    // PDF 인쇄: 선택한 명문장 목록 전체
+    function printSelectedQuotesPDF() {
+      if (!selectedQuotes.length) {
+        alert("먼저 인쇄할 명문장을 선택목록에 담아 주세요.");
+        return;
+      }
+      const area = document.getElementById("printArea");
+      const itemsHtml = selectedQuotes.map((item, i) => `
+        <div class="print-item">
+          <div class="print-title">${i + 1}. ${item.q.title}</div>
+          <div class="print-meta">${item.q.meta || ""}</div>
+          <div class="print-hanzi">${item.q.h}</div>
+          <div class="print-pinyin">${item.q.p || ""}</div>
+          <div class="print-hangul">${item.q.k ? "[" + item.q.k + "]" : ""}</div>
+          <div class="print-meaning">${item.q.m || ""}</div>
+        </div>
+      `).join("");
+      area.innerHTML = `
+        <h2 style="margin-bottom:10px;">선정 명문장 학습지 (${selectedQuotes.length}선)</h2>
+        ${itemsHtml}
+      `;
+      window.print();
+    }
+
+    // 학생용 QR 생성 (현재 한시 또는 다중 선택 명문장)
+    let lastGeneratedQRUrl = "";
+    function openQRModal(mode) {
+      const base = window.location.origin + window.location.pathname;
+      const gas = document.getElementById("gasUrl").value.trim();
+      const params = new URLSearchParams();
+      if (gas) params.set("gas", gas);
+
+      let title = "📱 학생용 QR 코드";
+      if (mode === "current") {
+        const poemIdx = BASIC_POEMS.findIndex(p => p.title === currentPoem.title);
+        if (poemIdx >= 0) {
+          params.set("poem", String(poemIdx));
+          title = `📱 [${currentPoem.title}] 학생용 QR`;
+        } else {
+          const topic = document.getElementById("topicSelect").value;
+          const idx = document.getElementById("quoteSelect").value;
+          if (topic && idx !== "") {
+            params.set("quotes", `${encodeURIComponent(topic)}:${idx}`);
+            title = `📱 [${currentPoem.title}] 학생용 QR`;
+          }
+        }
+      } else {
+        if (!selectedQuotes.length) {
+          alert("먼저 선택목록에 명문장을 담아 주세요.");
+          return;
+        }
+        const encoded = selectedQuotes.map(it => `${encodeURIComponent(it.topic)}:${it.idx}`).join(",");
+        params.set("quotes", encoded);
+        title = `📱 선택 명문장(${selectedQuotes.length}개) 학생용 QR`;
+      }
+
+      lastGeneratedQRUrl = base + "?" + params.toString();
+      document.getElementById("qrModalTitle").textContent = title;
+      document.getElementById("qrLinkText").textContent = lastGeneratedQRUrl;
+      const container = document.getElementById("qrCanvasContainer");
+      container.innerHTML = "";
+      if (typeof QRCode !== "undefined") {
+        new QRCode(container, { text: lastGeneratedQRUrl, width: 220, height: 220 });
+      } else {
+        container.innerHTML = "<p>QR 라이브러리를 불러오지 못했습니다. 아래 링크를 복사해 공유하세요.</p>";
+      }
+      openModal("qrModal");
+    }
+
+    function copyQRLink() {
+      if (!lastGeneratedQRUrl) return;
+      navigator.clipboard.writeText(lastGeneratedQRUrl)
+        .then(() => alert("학생용 접속 링크가 복사되었습니다!"))
+        .catch(() => prompt("아래 링크를 복사하세요:", lastGeneratedQRUrl));
     }
 
     function openModal(id) { document.getElementById(id).classList.remove("hidden"); }
