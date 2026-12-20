@@ -1559,6 +1559,20 @@ function doPost(e) {
       if ("webkitPreservesPitch" in audio) audio.webkitPreservesPitch = true;
     }
 
+    // 고전 한시·명문장 다음자(다음자/통가자) TTS 발음 교정기
+    // 화면에는 원문 한자(예: 说)를 그대로 표시하되, 음성(Youdao/TTS) 재생 시에만 정확한 독음의 한자(예: 悦)로 치환
+    function normalizeClassicalPronunciationForTTS(raw) {
+      let s = raw;
+      // 1) 논어 · 학이: 不亦说乎 (说 -> 悦, yuè)
+      s = s.replace(/不亦说乎/g, "不亦悦乎");
+      // 2) 조조 · 단가행 / 이백 · 장진주 등: 见 -> 现 (xiàn) 등 자주 틀리는 다음자 추가 가능
+      s = s.replace(/风吹草低见牛羊/g, "风吹草低现牛羊");
+      // 3) 논어 · 위정: 知之为知之，不知为不知，是知也 (마지막 知 -> 智, zhì)
+      s = s.replace(/是知也/g, "是智也");
+      // 4) 논어 · 양화 / 맹자 등: 远(yuàn) 등
+      return s;
+    }
+
     function playBrowserTTS(text, rate, voiceMode) {
       const isSlow = rate < 1.0;
       const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
@@ -1631,7 +1645,9 @@ function doPost(e) {
 
       const voiceSelect = document.getElementById("voiceSelect");
       const voiceMode = voiceSelect ? voiceSelect.value : "youdao_f";
-      const text = currentPoem.lines.map(l => l.h.replace(/\//g, "")).join(" ");
+      const rawText = currentPoem.lines.map(l => l.h.replace(/\//g, "")).join(" ");
+      // 고전 한시·논어 다음자(통가자) 발음 교정: TTS 및 Youdao 오디오가 잘못 읽지 않도록 치환
+      const text = normalizeClassicalPronunciationForTTS(rawText);
 
       // 여성1 (Youdao 원어민 오디오): playing/loadedmetadata/timeupdate 시점에 playbackRate를 반복 고정
       if (voiceMode === "youdao_f") {
@@ -1823,7 +1839,7 @@ function doPost(e) {
             .replace(/sh/g, "s")
             .replace(/ng$/g, "n");
         };
-        const tp = toPlainPinyinArray(target).map(normalizePinyin);
+        const tp = toPlainPinyinArray(normalizeClassicalPronunciationForTTS(target)).map(normalizePinyin);
         const sp = toPlainPinyinArray(spoken).map(normalizePinyin);
 
         let matched = 0;
