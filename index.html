@@ -1307,8 +1307,11 @@ function doPost(e) {
           const loadedLines = [];
           const loadedTitles = [];
           pairs.forEach(pair => {
-            const [topic, idxStr] = pair.split(":");
-            const list = getCombinedQuotes(decodeURIComponent(topic || ""));
+            const [rawTopic, idxStr] = pair.split(":");
+            let topic = rawTopic || "";
+            try { topic = decodeURIComponent(topic); } catch (e) {}
+            try { if (topic.includes("%")) topic = decodeURIComponent(topic); } catch (e) {}
+            const list = getCombinedQuotes(topic);
             const q = list[Number(idxStr)];
             if (q) {
               loadedLines.push({ h: q.h, p: q.p, k: q.k, m: q.m });
@@ -2202,7 +2205,7 @@ function doPost(e) {
           const topic = document.getElementById("topicSelect").value;
           const idx = document.getElementById("quoteSelect").value;
           if (topic && idx !== "") {
-            params.set("quotes", `${encodeURIComponent(topic)}:${idx}`);
+            params.set("quotes", `${topic}:${idx}`);
             title = `📱 [${currentPoem.title}] 학생용 QR`;
           }
         }
@@ -2211,7 +2214,7 @@ function doPost(e) {
           alert("먼저 선택목록에 명문장을 담아 주세요.");
           return;
         }
-        const encoded = selectedQuotes.map(it => `${encodeURIComponent(it.topic)}:${it.idx}`).join(",");
+        const encoded = selectedQuotes.map(it => `${it.topic}:${it.idx}`).join(",");
         params.set("quotes", encoded);
         title = `📱 선택 명문장(${selectedQuotes.length}개) 학생용 QR`;
       }
@@ -2222,7 +2225,12 @@ function doPost(e) {
       const container = document.getElementById("qrCanvasContainer");
       container.innerHTML = "";
       if (typeof QRCode !== "undefined") {
-        new QRCode(container, { text: lastGeneratedQRUrl, width: 220, height: 220 });
+        new QRCode(container, {
+          text: lastGeneratedQRUrl,
+          width: 240,
+          height: 240,
+          correctLevel: QRCode.CorrectLevel.L
+        });
       } else {
         container.innerHTML = "<p>QR 라이브러리를 불러오지 못했습니다. 아래 링크를 복사해 공유하세요.</p>";
       }
