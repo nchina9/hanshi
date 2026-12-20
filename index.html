@@ -175,6 +175,38 @@
       gap: 6px;
     }
 
+    .eval-mode-box {
+      display: inline-flex;
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fffdf8;
+    }
+    .eval-mode-box button {
+      border: none;
+      border-radius: 0;
+      padding: 6px 12px;
+      font-size: 0.84rem;
+    }
+    .eval-mode-box button.active {
+      background: var(--accent-jade);
+      color: #fff;
+    }
+
+    .teacher-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(235, 227, 212, 0.7);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      font-size: 0.88rem;
+    }
+
     .verse-list {
       display: flex;
       flex-direction: column;
@@ -410,6 +442,17 @@
 
     <!-- 학생 정보 및 시트 URL 설정 -->
     <div class="card">
+      <div class="teacher-bar">
+        <div>
+          <strong>👤 교사/원작자 입장:</strong>
+          <span id="teacherStatusBadge" style="margin-left:6px; color: var(--accent-red); font-weight:bold;">미인증 (타교사는 구글 아이디 입력 후 입장)</span>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          <input type="text" id="teacherGoogleId" placeholder="구글 아이디 또는 이메일 입력" style="width:210px; padding:6px 10px; font-size:0.85rem;" />
+          <button class="jade" onclick="enterTeacherMode()">입장하기</button>
+          <button onclick="setAuthorAutoSheet()">🔑 원작자(신윤기) 자동 시트 연결</button>
+        </div>
+      </div>
       <div class="grid-2">
         <div>
           <label for="classInput">학급 (예: 1학년1반)</label>
@@ -493,10 +536,14 @@
       <div class="verse-list" id="verseList"></div>
 
       <div class="audio-controls">
-        <button class="primary" onclick="speakAll(1.0)">🔊 중국어 듣기 (1.0x)</button>
-        <button onclick="speakAll(0.7)">🐢 중국어 느리게 (0.7x)</button>
+        <button class="primary" id="btnSpeed1" onclick="speakAll(1.0)">🔊 중국어 듣기 (1.0x)</button>
+        <button id="btnSpeed07" onclick="speakAll(0.7)">🐢 중국어 느리게 (0.7x)</button>
         <button onclick="speakKoreanPron()">🗣️ 우리말 발음 듣기</button>
         <button onclick="stopSpeech()">⏹ 정지</button>
+        <div class="eval-mode-box" title="한시 낭독 채점 기준 선택">
+          <button id="modeStrictBtn" onclick="setEvalMode('strict')">엄격 채점</button>
+          <button id="modeLenientBtn" class="active" onclick="setEvalMode('lenient')">관대 채점(맥락·병음)</button>
+        </div>
         <button class="jade" id="recordBtn" onclick="startRecognition()">🎤 읽기 녹음·테스트 시작</button>
       </div>
 
@@ -976,6 +1023,20 @@ function doPost(e) {
         tabs.appendChild(btn);
       });
       renderPoem(BASIC_POEMS[0]);
+      const savedTeacher = localStorage.getItem("teacherGoogleId");
+      if (savedTeacher) {
+        const tid = document.getElementById("teacherGoogleId");
+        const badge = document.getElementById("teacherStatusBadge");
+        if (tid) tid.value = savedTeacher;
+        if (badge) {
+          badge.textContent = "입장 완료: " + savedTeacher;
+          badge.style.color = "var(--accent-jade)";
+        }
+      }
+      const savedAuthorUrl = localStorage.getItem("authorGasUrl");
+      if (savedAuthorUrl && document.getElementById("gasUrl")) {
+        document.getElementById("gasUrl").value = savedAuthorUrl;
+      }
     }
 
     function renderPoem(poem) {
@@ -1200,11 +1261,22 @@ function doPost(e) {
 
     function speakAll(rate = 1.0) {
       stopSpeech();
+      const b1 = document.getElementById("btnSpeed1");
+      const b07 = document.getElementById("btnSpeed07");
+      if (b1 && b07) {
+        b1.classList.toggle("primary", rate === 1.0);
+        b07.classList.toggle("primary", rate < 1.0);
+      }
       const text = currentPoem.lines.map(l => l.h.replace(/\//g, "")).join(" ");
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = "zh-CN";
-      utter.rate = rate;
-      window.speechSynthesis.speak(utter);
+      setTimeout(() => {
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = "zh-CN";
+        utter.rate = rate;
+        const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+        const zhVoice = voices.find(v => v.lang && v.lang.toLowerCase().includes("zh"));
+        if (zhVoice) utter.voice = zhVoice;
+        window.speechSynthesis.speak(utter);
+      }, 60);
     }
 
     function speakKoreanPron() {
@@ -1261,7 +1333,7 @@ function doPost(e) {
         const spoken = cleanHanzi(transcript);
         lastAccuracy = calcSimilarity(target, spoken);
         document.getElementById("transcriptText").textContent = transcript;
-        document.getElementById("accuracyBadge").textContent = lastAccuracy + "%";
+        document.getElementById("accuracyBadge").textContent = lastAccuracy + "% (" + (evalMode === "strict" ? "엄격" : "관대") + ")";
       };
       rec.onend = () => {
         activeRecognition = null;
@@ -1279,13 +1351,111 @@ function doPost(e) {
       };
     }
 
-    function calcSimilarity(a, b) {
-      if (!a.length) return 0;
-      let match = 0;
-      for (let i = 0; i < Math.min(a.length, b.length); i++) {
-        if (a[i] === b[i]) match++;
+    let evalMode = "lenient";
+
+    function setEvalMode(mode) {
+      evalMode = mode;
+      const sBtn = document.getElementById("modeStrictBtn");
+      const lBtn = document.getElementById("modeLenientBtn");
+      if (sBtn && lBtn) {
+        sBtn.classList.toggle("active", mode === "strict");
+        lBtn.classList.toggle("active", mode === "lenient");
       }
-      return Math.round((match / a.length) * 100);
+      if (lastTranscript) {
+        const target = cleanHanzi(currentPoem.lines.map(l => l.h).join(""));
+        const spoken = cleanHanzi(lastTranscript);
+        lastAccuracy = calcSimilarity(target, spoken);
+        document.getElementById("accuracyBadge").textContent = lastAccuracy + "% (" + (mode === "strict" ? "엄격" : "관대") + ")";
+      }
+    }
+
+    function toPlainPinyinArray(str) {
+      try {
+        if (window.pinyinPro) {
+          return window.pinyinPro.pinyin(str, { toneType: "none", type: "array" })
+            .map(s => (s || "").toLowerCase().replace(/[^a-z]/g, ""));
+        }
+      } catch (e) {}
+      return str.split("");
+    }
+
+    function levenshtein(a, b) {
+      const m = a.length, n = b.length;
+      const dp = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
+      for (let i = 0; i <= m; i++) dp[i][0] = i;
+      for (let j = 0; j <= n; j++) dp[0][j] = j;
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+        }
+      }
+      return dp[m][n];
+    }
+
+    function calcSimilarity(target, spoken) {
+      if (!target.length) return 0;
+      if (evalMode === "strict") {
+        // 엄격 채점: 한자 글자 일치 기준 (순서/편집거리 기반)
+        const dist = levenshtein(target.split(""), spoken.split(""));
+        return Math.max(0, Math.round((1 - dist / Math.max(target.length, spoken.length)) * 100));
+      } else {
+        // 관대 채점(한시 맥락·동음이의어 허용): 원문과 인식문의 병음(성조 제외) 맥락 비교
+        const tp = toPlainPinyinArray(target);
+        const sp = toPlainPinyinArray(spoken);
+        let matched = 0;
+        const used = new Array(sp.length).fill(false);
+        for (let i = 0; i < tp.length; i++) {
+          for (let j = Math.max(0, i - 2); j < Math.min(sp.length, i + 3); j++) {
+            if (!used[j] && sp[j] === tp[i]) {
+              matched++;
+              used[j] = true;
+              break;
+            }
+          }
+        }
+        const pinyinScore = tp.length ? Math.round((matched / tp.length) * 100) : 0;
+        const hanziDist = levenshtein(target.split(""), spoken.split(""));
+        const hanziScore = Math.max(0, Math.round((1 - hanziDist / Math.max(target.length, spoken.length)) * 100));
+        return Math.max(pinyinScore, hanziScore);
+      }
+    }
+
+    function enterTeacherMode() {
+      const id = document.getElementById("teacherGoogleId").value.trim();
+      if (!id) {
+        alert("구글 아이디 또는 이메일을 입력해 주세요.");
+        return;
+      }
+      localStorage.setItem("teacherGoogleId", id);
+      const badge = document.getElementById("teacherStatusBadge");
+      if (badge) {
+        badge.textContent = "입장 완료: " + id + " (개별 시트 URL을 입력해 연동하세요)";
+        badge.style.color = "var(--accent-jade)";
+      }
+      alert(id + " 선생님으로 입장되었습니다. 본인의 구글 시트 웹앱 URL을 입력하시면 학급 기록 및 공유 문장 기능이 작동합니다.");
+    }
+
+    function setAuthorAutoSheet() {
+      const badge = document.getElementById("teacherStatusBadge");
+      const savedAuthorUrl = localStorage.getItem("authorGasUrl") || "";
+      document.getElementById("teacherGoogleId").value = "신윤기 (원작자)";
+      if (badge) {
+        badge.textContent = "🔑 원작자(신윤기) 인증됨 · 전용 시트 자동 연결 모드";
+        badge.style.color = "var(--accent-jade)";
+      }
+      if (savedAuthorUrl) {
+        document.getElementById("gasUrl").value = savedAuthorUrl;
+        alert("원작자(신윤기) 전용 시트 URL이 자동으로 연결되었습니다.");
+      } else {
+        const inputUrl = document.getElementById("gasUrl").value.trim();
+        if (inputUrl) {
+          localStorage.setItem("authorGasUrl", inputUrl);
+          alert("현재 입력된 시트 URL이 원작자(신윤기) 자동 연결 시트로 저장되었습니다.");
+        } else {
+          alert("우측 '구글 시트 웹앱 URL' 칸에 원작자님의 URL을 한 번 입력한 뒤 다시 눌러주시면, 이후 자동으로 연결됩니다.");
+        }
+      }
     }
 
     function addCustomPoem() {
