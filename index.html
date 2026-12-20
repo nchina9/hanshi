@@ -530,7 +530,7 @@
           <label for="studentName">이름</label>
           <input type="text" id="studentName" placeholder="예: 홍길동" />
         </div>
-        <div>
+        <div id="gasUrlContainer">
           <label for="gasUrl">구글 시트 웹앱 URL (교사용)</label>
           <input type="text" id="gasUrl" placeholder="https://script.google.com/macros/s/.../exec" oninput="saveGasUrl()" />
         </div>
@@ -1156,11 +1156,22 @@ function doPost(e) {
       try {
         const params = new URLSearchParams(window.location.search);
         const pGas = params.get("gas");
+        const pPoem = params.get("poem");
+        const pQuotes = params.get("quotes");
+        const isStudentQR = Boolean(pGas || pPoem !== null || pQuotes);
+
         if (pGas) {
           document.getElementById("gasUrl").value = pGas;
         }
-        const pPoem = params.get("poem");
-        const pQuotes = params.get("quotes");
+        if (isStudentQR) {
+          const gasContainer = document.getElementById("gasUrlContainer");
+          const gasInput = document.getElementById("gasUrl");
+          if (gasContainer) gasContainer.classList.add("hidden");
+          if (gasInput) {
+            gasInput.readOnly = true;
+            gasInput.disabled = true;
+          }
+        }
         if (pPoem !== null && BASIC_POEMS[Number(pPoem)]) {
           const idx = Number(pPoem);
           const btns = document.querySelectorAll("#basicTabs button");
