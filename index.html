@@ -536,6 +536,12 @@
       <div class="verse-list" id="verseList"></div>
 
       <div class="audio-controls">
+        <select id="voiceSelect" title="목소리 톤 선택 (여성 2명 / 남성 2명)" style="width:auto; min-width:170px; padding:7px 10px; font-size:0.86rem;">
+          <option value="youdao_f">👩 여성1 (Youdao 원어민)</option>
+          <option value="tts_f">👩 여성2 (부드러운 톤)</option>
+          <option value="tts_m1">👨 남성1 (차분한 저음)</option>
+          <option value="tts_m2">👨 남성2 (힘있는 낭독)</option>
+        </select>
         <button class="primary" id="btnSpeed1" onclick="speakAll(1.0)">🔊 중국어 듣기 (1.0x)</button>
         <button id="btnSpeed07" onclick="speakAll(0.7)">🐢 중국어 느리게 (0.7x)</button>
         <button onclick="speakKoreanPron()">🗣️ 우리말 발음 듣기</button>
@@ -1259,6 +1265,41 @@ function doPost(e) {
       document.querySelectorAll(".meaning").forEach(el => el.classList.toggle("hidden", !showM));
     }
 
+    let currentAudio = null;
+
+    function playBrowserTTS(text, rate, voiceMode) {
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "zh-CN";
+      // 0.7x 배속을 확실히 체감할 수 있도록 rate 명시적 적용
+      utter.rate = rate < 1.0 ? 0.65 : 1.0;
+
+      const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+      const zhVoices = voices.filter(v => v.lang && v.lang.toLowerCase().includes("zh"));
+
+      if (voiceMode === "tts_f") {
+        const fVoice = zhVoices.find(v => /xiaoxiao|tingting|meijia|huihui|female|여성|yaoyao/i.test(v.name));
+        if (fVoice) utter.voice = fVoice;
+        else if (zhVoices[0]) utter.voice = zhVoices[0];
+        utter.pitch = 1.15;
+      } else if (voiceMode === "tts_m1") {
+        const mVoice = zhVoices.find(v => /yunxi|kangkang|male|남성|yunjian|yunyang/i.test(v.name));
+        if (mVoice) utter.voice = mVoice;
+        else if (zhVoices[1]) utter.voice = zhVoices[1];
+        utter.pitch = 0.78;
+      } else if (voiceMode === "tts_m2") {
+        const mVoice = zhVoices.find(v => /yunjian|yunyang|kangkang|male|남성|yunxi/i.test(v.name));
+        if (mVoice) utter.voice = mVoice;
+        else if (zhVoices[2] || zhVoices[0]) utter.voice = zhVoices[2] || zhVoices[0];
+        utter.pitch = 0.9;
+      } else {
+        // 기본 여성1 폴백
+        if (zhVoices[0]) utter.voice = zhVoices[0];
+        utter.pitch = 1.05;
+      }
+
+      window.speechSynthesis.speak(utter);
+    }
+
     function speakAll(rate = 1.0) {
       stopSpeech();
       const b1 = document.getElementById("btnSpeed1");
@@ -1267,15 +1308,39 @@ function doPost(e) {
         b1.classList.toggle("primary", rate === 1.0);
         b07.classList.toggle("primary", rate < 1.0);
       }
+
+      const voiceSelect = document.getElementById("voiceSelect");
+      const voiceMode = voiceSelect ? voiceSelect.value : "youdao_f";
       const text = currentPoem.lines.map(l => l.h.replace(/\//g, "")).join(" ");
+
+      // 여성1 (Youdao 원어민 오디오): 중화요리 미슐랭 앱과 동일한 Youdao dictvoice API 사용 + playbackRate 확실 적용
+      if (voiceMode === "youdao_f") {
+        const audioUrl = "https://dict.youdao.com/dictvoice?audio=" + encodeURIComponent(text) + "&le=zh";
+        const audio = new Audio(audioUrl);
+        currentAudio = audio;
+        audio.preservesPitch = true;
+        audio.playbackRate = rate;
+        audio.addEventListener("loadedmetadata", () => {
+          audio.playbackRate = rate;
+        });
+        audio.onerror = () => {
+          // 네트워크/CORS 실패 시 브라우저 TTS로 자동 전환
+          currentAudio = null;
+          playBrowserTTS(text, rate, "tts_f");
+        };
+        const playPromise = audio.play();
+        if (playPromise && typeof playPromise.catch === "function") {
+          playPromise.catch(() => {
+            currentAudio = null;
+            playBrowserTTS(text, rate, "tts_f");
+          });
+        }
+        return;
+      }
+
+      // 여성2, 남성1, 남성2 (브라우저 TTS 톤/피치 차별화)
       setTimeout(() => {
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = "zh-CN";
-        utter.rate = rate;
-        const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-        const zhVoice = voices.find(v => v.lang && v.lang.toLowerCase().includes("zh"));
-        if (zhVoice) utter.voice = zhVoice;
-        window.speechSynthesis.speak(utter);
+        playBrowserTTS(text, rate, voiceMode);
       }, 60);
     }
 
@@ -1296,6 +1361,13 @@ function doPost(e) {
     }
 
     function stopSpeech() {
+      if (currentAudio) {
+        try {
+          currentAudio.pause();
+          currentAudio.currentTime = 0;
+        } catch (e) {}
+        currentAudio = null;
+      }
       window.speechSynthesis.cancel();
     }
 
@@ -1400,14 +1472,29 @@ function doPost(e) {
         const dist = levenshtein(target.split(""), spoken.split(""));
         return Math.max(0, Math.round((1 - dist / Math.max(target.length, spoken.length)) * 100));
       } else {
-        // 관대 채점(한시 맥락·동음이의어 허용): 원문과 인식문의 병음(성조 제외) 맥락 비교
-        const tp = toPlainPinyinArray(target);
-        const sp = toPlainPinyinArray(spoken);
+        // 관대 채점(한시 맥락·동음이의어 허용):
+        // 1) 성조를 제외한 병음(si == si, 즉 思 ↔ 丝/私/斯/司 등)을 직접 매칭
+        // 2) 근접 발음(권설음 zh/z, ch/c, sh/s, 비음 n/ng, l/n 등)도 맥락 안에서 허용
+        const normalizePinyin = (py) => {
+          return (py || "")
+            .toLowerCase()
+            .replace(/[^a-z]/g, "")
+            .replace(/zh/g, "z")
+            .replace(/ch/g, "c")
+            .replace(/sh/g, "s")
+            .replace(/ng$/g, "n");
+        };
+        const tp = toPlainPinyinArray(target).map(normalizePinyin);
+        const sp = toPlainPinyinArray(spoken).map(normalizePinyin);
+
         let matched = 0;
         const used = new Array(sp.length).fill(false);
         for (let i = 0; i < tp.length; i++) {
-          for (let j = Math.max(0, i - 2); j < Math.min(sp.length, i + 3); j++) {
-            if (!used[j] && sp[j] === tp[i]) {
+          const targetPy = tp[i];
+          if (!targetPy) continue;
+          // 원문장 맥락 윈도우(±3글자) 내에서 동음이의어·유사 발음 인정
+          for (let j = Math.max(0, i - 3); j < Math.min(sp.length, i + 4); j++) {
+            if (!used[j] && sp[j] === targetPy) {
               matched++;
               used[j] = true;
               break;
