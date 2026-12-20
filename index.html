@@ -1266,37 +1266,75 @@ function doPost(e) {
     }
 
     let currentAudio = null;
+    let slowPlayTimer = null;
+
+    function applyAudioSpeed(audio, rate) {
+      const targetRate = rate < 1.0 ? 0.68 : 1.0;
+      audio.defaultPlaybackRate = targetRate;
+      audio.playbackRate = targetRate;
+      audio.preservesPitch = true;
+      if ("mozPreservesPitch" in audio) audio.mozPreservesPitch = true;
+      if ("webkitPreservesPitch" in audio) audio.webkitPreservesPitch = true;
+    }
 
     function playBrowserTTS(text, rate, voiceMode) {
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = "zh-CN";
-      // 0.7x 배속을 확실히 체감할 수 있도록 rate 명시적 적용
-      utter.rate = rate < 1.0 ? 0.65 : 1.0;
-
+      const isSlow = rate < 1.0;
       const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
       const zhVoices = voices.filter(v => v.lang && v.lang.toLowerCase().includes("zh"));
 
+      // 4명의 목소리 톤을 확실하게 차별화 (pitch + base rate + voice selection)
+      let selectedVoice = null;
+      let pitch = 1.0;
+      let baseRate = isSlow ? 0.58 : 0.98;
+
       if (voiceMode === "tts_f") {
-        const fVoice = zhVoices.find(v => /xiaoxiao|tingting|meijia|huihui|female|여성|yaoyao/i.test(v.name));
-        if (fVoice) utter.voice = fVoice;
-        else if (zhVoices[0]) utter.voice = zhVoices[0];
-        utter.pitch = 1.15;
+        // 여성2: 맑고 부드러운 하이톤
+        selectedVoice = zhVoices.find(v => /xiaoxiao|tingting|meijia|huihui|yaoyao|female|여성/i.test(v.name)) || zhVoices[0] || null;
+        pitch = 1.32;
+        baseRate = isSlow ? 0.58 : 1.02;
       } else if (voiceMode === "tts_m1") {
-        const mVoice = zhVoices.find(v => /yunxi|kangkang|male|남성|yunjian|yunyang/i.test(v.name));
-        if (mVoice) utter.voice = mVoice;
-        else if (zhVoices[1]) utter.voice = zhVoices[1];
-        utter.pitch = 0.78;
+        // 남성1: 묵직하고 차분한 저음
+        selectedVoice = zhVoices.find(v => /kangkang|yunxi|yunjian|yunyang|male|남성/i.test(v.name)) || zhVoices[1] || zhVoices[0] || null;
+        pitch = 0.58;
+        baseRate = isSlow ? 0.55 : 0.92;
       } else if (voiceMode === "tts_m2") {
-        const mVoice = zhVoices.find(v => /yunjian|yunyang|kangkang|male|남성|yunxi/i.test(v.name));
-        if (mVoice) utter.voice = mVoice;
-        else if (zhVoices[2] || zhVoices[0]) utter.voice = zhVoices[2] || zhVoices[0];
-        utter.pitch = 0.9;
+        // 남성2: 또렷하고 힘있는 중저음 낭독
+        selectedVoice = zhVoices.find(v => /yunjian|yunyang|yunxi|kangkang|male|남성/i.test(v.name)) || zhVoices[2] || zhVoices[0] || null;
+        pitch = 0.78;
+        baseRate = isSlow ? 0.62 : 1.08;
       } else {
-        // 기본 여성1 폴백
-        if (zhVoices[0]) utter.voice = zhVoices[0];
-        utter.pitch = 1.05;
+        // 여성1 폴백
+        selectedVoice = zhVoices[0] || null;
+        pitch = 1.08;
+        baseRate = isSlow ? 0.60 : 1.0;
       }
 
+      // 0.7배속일 때는 구두점/구절 단위로 나누어 또박또박 끊어 읽기
+      if (isSlow) {
+        const chunks = text.split(/[，。？！；、,\.\?!;]+/).map(s => s.trim()).filter(Boolean);
+        let idx = 0;
+        const speakNext = () => {
+          if (idx >= chunks.length) return;
+          const utter = new SpeechSynthesisUtterance(chunks[idx]);
+          utter.lang = "zh-CN";
+          if (selectedVoice) utter.voice = selectedVoice;
+          utter.pitch = pitch;
+          utter.rate = baseRate;
+          idx++;
+          utter.onend = () => {
+            slowPlayTimer = setTimeout(speakNext, 260);
+          };
+          window.speechSynthesis.speak(utter);
+        };
+        speakNext();
+        return;
+      }
+
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "zh-CN";
+      if (selectedVoice) utter.voice = selectedVoice;
+      utter.pitch = pitch;
+      utter.rate = baseRate;
       window.speechSynthesis.speak(utter);
     }
 
@@ -1313,32 +1351,35 @@ function doPost(e) {
       const voiceMode = voiceSelect ? voiceSelect.value : "youdao_f";
       const text = currentPoem.lines.map(l => l.h.replace(/\//g, "")).join(" ");
 
-      // 여성1 (Youdao 원어민 오디오): 중화요리 미슐랭 앱과 동일한 Youdao dictvoice API 사용 + playbackRate 확실 적용
+      // 여성1 (Youdao 원어민 오디오): playing/loadedmetadata/timeupdate 시점에 playbackRate를 반복 고정
       if (voiceMode === "youdao_f") {
         const audioUrl = "https://dict.youdao.com/dictvoice?audio=" + encodeURIComponent(text) + "&le=zh";
         const audio = new Audio(audioUrl);
         currentAudio = audio;
-        audio.preservesPitch = true;
-        audio.playbackRate = rate;
-        audio.addEventListener("loadedmetadata", () => {
-          audio.playbackRate = rate;
+        applyAudioSpeed(audio, rate);
+        audio.addEventListener("loadedmetadata", () => applyAudioSpeed(audio, rate));
+        audio.addEventListener("playing", () => applyAudioSpeed(audio, rate));
+        audio.addEventListener("timeupdate", () => {
+          const expected = rate < 1.0 ? 0.68 : 1.0;
+          if (Math.abs(audio.playbackRate - expected) > 0.02) {
+            applyAudioSpeed(audio, rate);
+          }
         });
         audio.onerror = () => {
-          // 네트워크/CORS 실패 시 브라우저 TTS로 자동 전환
           currentAudio = null;
-          playBrowserTTS(text, rate, "tts_f");
+          playBrowserTTS(text, rate, "youdao_f");
         };
         const playPromise = audio.play();
-        if (playPromise && typeof playPromise.catch === "function") {
-          playPromise.catch(() => {
+        if (playPromise && typeof playPromise.then === "function") {
+          playPromise.then(() => applyAudioSpeed(audio, rate)).catch(() => {
             currentAudio = null;
-            playBrowserTTS(text, rate, "tts_f");
+            playBrowserTTS(text, rate, "youdao_f");
           });
         }
         return;
       }
 
-      // 여성2, 남성1, 남성2 (브라우저 TTS 톤/피치 차별화)
+      // 여성2, 남성1, 남성2 (브라우저 TTS - 톤/피치/속도 확실한 차별화)
       setTimeout(() => {
         playBrowserTTS(text, rate, voiceMode);
       }, 60);
@@ -1361,6 +1402,10 @@ function doPost(e) {
     }
 
     function stopSpeech() {
+      if (slowPlayTimer) {
+        clearTimeout(slowPlayTimer);
+        slowPlayTimer = null;
+      }
       if (currentAudio) {
         try {
           currentAudio.pause();
