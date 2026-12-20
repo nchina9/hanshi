@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>한시·명문장 낭독·녹음 및 중문 타자 학습관</title>
+  <!-- pinyin-pro: 교사 커스텀 문장 입력 시 병음 자동 생성 -->
+  <script src="https://unpkg.com/pinyin-pro@3.19.6/dist/index.js"></script>
+  <style>
+    :root {
+      --bg-paper: #f6f1e7;
+      --card-bg: rgba(255, 252, 245, 0.93);
+      --ink-dark: #2c2623;
+      --ink-mid: #5a4f47;
+      --ink-light: #8c7d70;
+      --accent-red: #9e3223;
+      --accent-jade: #3c6e61;
+      --accent-gold: #b08a4c;
+      --border-soft: #d9cfc0;
+      --shadow: 0 8px 24px rgba(44, 38, 35, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Noto Serif KR", "Malgun Gothic", Georgia, serif;
+      background-color: var(--bg-paper);
+      color: var(--ink-dark);
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+      line-height: 1.6;
+    }
+
+    /* 동양화 수묵 산수 배경 (만리장성, 누각, 어부와 나룻배) */
+    .ink-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      opacity: 0.24;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 20px 16px 60px;
+    }
+
+    header {
+      text-align: center;
+      padding: 18px 16px 14px;
+      border-bottom: 2px solid var(--border-soft);
+      margin-bottom: 18px;
+    }
+
+    header h1 {
+      font-size: 1.85rem;
+      letter-spacing: 2px;
+      color: var(--ink-dark);
+      margin-bottom: 6px;
+    }
+
+    header p {
+      font-size: 0.95rem;
+      color: var(--ink-mid);
+    }
+
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 12px;
+    }
+
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border-soft);
+      background: #fffdf8;
+      color: var(--ink-dark);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      transition: all 0.2s ease;
+    }
+
+    button:hover { background: #efe7d8; }
+    button.primary {
+      background: var(--accent-red);
+      color: #fff;
+      border-color: var(--accent-red);
+    }
+    button.primary:hover { background: #82271b; }
+    button.jade {
+      background: var(--accent-jade);
+      color: #fff;
+      border-color: var(--accent-jade);
+    }
+    button.jade:hover { background: #2f574c; }
+    button.active {
+      background: var(--ink-dark);
+      color: #fff;
+      border-color: var(--ink-dark);
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(2px);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--ink-mid);
+      margin-bottom: 4px;
+      font-weight: bold;
+    }
+
+    input[type="text"], textarea, select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      background: #fff;
+      color: var(--ink-dark);
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .poem-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px dashed var(--border-soft);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+
+    .poem-title {
+      font-size: 1.35rem;
+      color: var(--accent-red);
+      font-weight: bold;
+    }
+
+    .poem-meta {
+      font-size: 0.88rem;
+      color: var(--ink-mid);
+    }
+
+    .toggles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .verse-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .verse-item {
+      background: rgba(250, 246, 238, 0.85);
+      border-left: 4px solid var(--accent-gold);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+
+    .hanzi {
+      font-size: 1.55rem;
+      letter-spacing: 2px;
+      font-weight: bold;
+      color: var(--ink-dark);
+      margin-bottom: 4px;
+    }
+
+    .pinyin {
+      font-size: 1rem;
+      color: var(--accent-jade);
+      margin-bottom: 2px;
+    }
+
+    .hangul-pron {
+      font-size: 0.95rem;
+      color: var(--accent-red);
+      margin-bottom: 2px;
+    }
+
+    .meaning {
+      font-size: 0.9rem;
+      color: var(--ink-mid);
+    }
+
+    .hidden { display: none !important; }
+
+    .audio-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border-soft);
+    }
+
+    .result-box {
+      background: #f9f5ee;
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 12px;
+      font-size: 0.95rem;
+    }
+
+    /* 중문 타자 측정 영역 */
+    .typing-card h3 {
+      color: var(--accent-jade);
+      font-size: 1.15rem;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .typing-target {
+      background: #fffdf8;
+      border: 1px dashed var(--accent-gold);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 1.35rem;
+      letter-spacing: 2px;
+      margin-bottom: 10px;
+      word-break: break-all;
+      line-height: 1.8;
+    }
+
+    .char-pending { color: #9c8f83; }
+    .char-correct { color: #2f7a4d; background: #e6f4ea; border-radius: 3px; }
+    .char-wrong { color: #b52b27; background: #fce8e6; border-radius: 3px; text-decoration: underline; }
+
+    .typing-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .stat-box {
+      background: #f3ede2;
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--ink-mid);
+    }
+
+    .stat-value {
+      font-size: 1.2rem;
+      font-weight: bold;
+      color: var(--ink-dark);
+    }
+
+    .score-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      background: var(--accent-jade);
+      color: #fff;
+      font-weight: bold;
+      margin-left: 6px;
+    }
+
+    .lock-badge {
+      display: inline-block;
+      font-size: 0.78rem;
+      color: #6b5f55;
+      background: #ede6d9;
+      border: 1px solid var(--border-soft);
+      border-radius: 6px;
+      padding: 2px 8px;
+      margin-left: 6px;
+      font-weight: normal;
+    }
+
+    .quote-actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      padding: 16px;
+    }
+
+    .modal {
+      background: #fffdf8;
+      border-radius: 14px;
+      max-width: 720px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 22px;
+      border: 1px solid var(--border-soft);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+    }
+
+    .modal h2 {
+      font-size: 1.25rem;
+      margin-bottom: 10px;
+      color: var(--accent-red);
+    }
+
+    .modal ol {
+      padding-left: 20px;
+      margin-bottom: 14px;
+      font-size: 0.92rem;
+    }
+
+    .modal li { margin-bottom: 6px; }
+
+    footer {
+      text-align: center;
+      margin-top: 28px;
+      font-size: 0.85rem;
+      color: var(--ink-light);
+    }
+
+    @media (max-width: 600px) {
+      header h1 { font-size: 1.45rem; }
+      .hanzi { font-size: 1.3rem; }
+      .typing-target { font-size: 1.15rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 동양화 수묵 산수 SVG 배경 (산맥, 만리장성, 누각, 나룻배와 어부) -->
+  <svg class="ink-bg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="1180" cy="150" r="70" fill="#9e3223" opacity="0.22" />
+    <path d="M0,520 Q220,300 460,440 T960,360 T1440,460 L1440,900 L0,900 Z" fill="#8b8378" opacity="0.35"/>
+    <path d="M0,620 Q280,380 560,510 T1120,420 T1440,540 L1440,900 L0,900 Z" fill="#5e564e" opacity="0.45"/>
+    <path d="M180,530 Q340,445 500,485 T820,465" fill="none" stroke="#2c2623" stroke-width="5" stroke-dasharray="16,4"/>
+    <rect x="295" y="458" width="18" height="22" fill="#2c2623"/>
+    <rect x="495" y="468" width="20" height="24" fill="#2c2623"/>
+    <rect x="695" y="456" width="18" height="22" fill="#2c2623"/>
+    <g transform="translate(1050,360)">
+      <path d="M-20,30 Q60,-15 140,30 Z" fill="#2c2623"/>
+      <rect x="10" y="30" width="100" height="35" fill="#463e38"/>
+      <path d="M-30,65 Q60,25 150,65 Z" fill="#2c2623"/>
+      <rect x="0" y="65" width="120" height="55" fill="#3a332d"/>
+      <rect x="-15" y="120" width="150" height="14" fill="#2c2623"/>
+    </g>
+    <path d="M0,740 Q360,720 720,750 T1440,735 L1440,900 L0,900 Z" fill="#6b7a78" opacity="0.35"/>
+    <g transform="translate(360,735)">
+      <path d="M0,25 Q70,45 145,22 Q115,36 30,36 Z" fill="#2c2623"/>
+      <circle cx="52" cy="5" r="7" fill="#2c2623"/>
+      <path d="M32,4 L52,-10 L72,4 Z" fill="#2c2623"/>
+      <path d="M44,12 L60,12 L64,28 L40,28 Z" fill="#2c2623"/>
+      <line x1="60" y1="16" x2="115" y2="-18" stroke="#2c2623" stroke-width="2.5"/>
+    </g>
+  </svg>
+
+  <div class="container">
+    <header>
+      <h1>한시 · 명문장 낭독·타자 학습관</h1>
+      <p>모범 낭독 듣기(1.0x / 0.7x) · 우리말 발음 · AI 음성 인식 · 중문 타자 측정 · 구글 시트 자동 정렬</p>
+      <div class="top-actions">
+        <button class="jade" onclick="openModal('gasModal')">📘 앱스크립트 만드는 법 & GAS 코드</button>
+        <button onclick="openModal('customModal')">➕ 교사 문장 직접 추가</button>
+      </div>
+    </header>
+
+    <!-- 학생 정보 및 시트 URL 설정 -->
+    <div class="card">
+      <div class="grid-2">
+        <div>
+          <label for="classInput">학급 (예: 1학년1반)</label>
+          <input type="text" id="classInput" placeholder="예: 1학년1반" />
+        </div>
+        <div>
+          <label for="studentId">학번</label>
+          <input type="text" id="studentId" placeholder="예: 10101" />
+        </div>
+        <div>
+          <label for="studentName">이름</label>
+          <input type="text" id="studentName" placeholder="예: 홍길동" />
+        </div>
+        <div>
+          <label for="gasUrl">구글 시트 웹앱 URL (교사용)</label>
+          <input type="text" id="gasUrl" placeholder="https://script.google.com/macros/s/.../exec" />
+        </div>
+      </div>
+    </div>
+
+    <!-- 기본 한시 5수 탭 + 주제별 명문장 100선 & 교사 상호교류 추가 -->
+    <div class="card">
+      <label>기본 한시 5수 선택 <span class="lock-badge">🔒 원작가(신윤기) 원본 보호 · 수정 불가</span></label>
+      <div class="tabs" id="basicTabs"></div>
+
+      <div class="grid-2" style="margin-top: 12px;">
+        <div>
+          <label for="topicSelect">주제별 고전·명문장 모음 (원본 100선 + 교사 공유)</label>
+          <select id="topicSelect" onchange="populateQuotes()">
+            <option value="">-- 주제 선택 --</option>
+            <option value="격려">격려 · 희망</option>
+            <option value="사랑">사랑 · 그리움</option>
+            <option value="우정">우정 · 이별</option>
+            <option value="학습">학습 · 학문</option>
+            <option value="인생">인생 · 처세</option>
+            <option value="자연">자연 · 풍류</option>
+            <option value="역사서">역사서 (사기·한서·자치통감 등)</option>
+            <option value="소설·문학">소설 · 문학작품 (삼국지·홍루몽·루쉰 등)</option>
+            <option value="전쟁·애국">전쟁 · 애국 · 충의</option>
+            <option value="애민·민본">애민 · 민본 · 백성</option>
+            <option value="비분강개">비분강개 · 우국</option>
+            <option value="기쁨·희망">기쁨 · 환희 · 낙관</option>
+            <option value="이상은">이상은 (금슬·거문고 50줄 등)</option>
+            <option value="두보">두보 (시성 명문장)</option>
+            <option value="이백">이백 (시선 명문장)</option>
+          </select>
+        </div>
+        <div>
+          <label for="quoteSelect">명문장 선택 (선택 시 카드에 반영)</label>
+          <select id="quoteSelect" onchange="selectQuote()">
+            <option value="">먼저 주제를 선택하세요</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="quote-actions-row">
+        <span style="font-size: 0.82rem; color: var(--ink-mid);">
+          💡 <strong>원본 100선</strong>은 원작가(신윤기) 외 수정이 잠겨 있으며, 개별 교사가 추가한 문장은 <strong>[공유문장]</strong> 탭을 통해 상호 교류됩니다.
+        </span>
+        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+          <button class="jade" onclick="openModal('shareQuoteModal')">➕ 명문장 추가 (교사 상호교류)</button>
+          <button onclick="loadSharedQuotes(true)">🔄 공유 문장 불러오기</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 학습 카드 -->
+    <div class="card" id="studyCard">
+      <div class="poem-header">
+        <div>
+          <div class="poem-title" id="poemTitle">登鹳雀楼 (등관작루)</div>
+          <div class="poem-meta" id="poemMeta">王之涣 (왕지환) · 당나라 오언절구</div>
+        </div>
+        <div class="toggles">
+          <button id="togglePinyin" class="active" onclick="toggleLayer('pinyin')">병음</button>
+          <button id="toggleHangul" class="active" onclick="toggleLayer('hangul-pron')">한글발음</button>
+          <button id="toggleMeaning" class="active" onclick="toggleLayer('meaning')">뜻</button>
+        </div>
+      </div>
+
+      <div class="verse-list" id="verseList"></div>
+
+      <div class="audio-controls">
+        <button class="primary" onclick="speakAll(1.0)">🔊 중국어 듣기 (1.0x)</button>
+        <button onclick="speakAll(0.7)">🐢 중국어 느리게 (0.7x)</button>
+        <button onclick="speakKoreanPron()">🗣️ 우리말 발음 듣기</button>
+        <button onclick="stopSpeech()">⏹ 정지</button>
+        <button class="jade" id="recordBtn" onclick="startRecognition()">🎤 읽기 녹음·테스트 시작</button>
+      </div>
+
+      <div class="result-box" id="resultBox">
+        <strong>음성 인식 결과:</strong> <span id="transcriptText">아직 녹음된 내용이 없습니다.</span>
+        <span class="score-badge" id="accuracyBadge">0%</span>
+      </div>
+    </div>
+
+    <!-- 중문 타자 측정 카드 -->
+    <div class="card typing-card">
+      <h3>
+        <span>⌨️ 중문 타자 속도·정확도 측정</span>
+        <button onclick="resetTyping()">↺ 타자 다시하기</button>
+      </h3>
+      <p style="font-size: 0.86rem; color: var(--ink-mid); margin-bottom: 8px;">
+        중국어(간체) 입력기로 아래 문장을 그대로 따라 입력하면 <strong>첫 글자 입력 순간부터 자동으로 측정</strong>됩니다. (구두점·띄어쓰기 제외 자동 비교)
+      </p>
+      <div class="typing-target" id="typingTarget"></div>
+      <textarea id="typingInput" rows="3" placeholder="여기에 위 한시/명문장을 중국어로 입력하세요..." oninput="handleTypingInput()"></textarea>
+
+      <div class="typing-stats">
+        <div class="stat-box">
+          <div class="stat-label">경과 시간</div>
+          <div class="stat-value" id="typingTime">0.0초</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">타자 속도 (타/분)</div>
+          <div class="stat-value" id="typingCpm">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">타자 정확도</div>
+          <div class="stat-value" id="typingAcc">0%</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">진행률</div>
+          <div class="stat-value" id="typingProg">0%</div>
+        </div>
+      </div>
+
+      <div style="margin-top: 12px;">
+        <label for="memoInput">감상 한 줄 메모 (선택 · 세특 기록용)</label>
+        <input type="text" id="memoInput" placeholder="이 시/문장에서 느낀 점이나 인상을 한 줄로 적어보세요." />
+      </div>
+      <div style="margin-top: 10px; text-align: right;">
+        <button class="primary" onclick="submitToSheet()">📤 낭독·타자 결과 구글 시트로 제출하기</button>
+      </div>
+    </div>
+
+    <footer>
+      개발자: 신윤기 · 고등학교 중국어 한시 및 명문장 낭독·녹음·타자 학습 웹앱 · 원본 자료 무단 수정 금지
+    </footer>
+  </div>
+
+  <!-- 교사 커스텀 문장 입력 모달 (내 화면 즉시 추가용) -->
+  <div class="modal-backdrop hidden" id="customModal">
+    <div class="modal">
+      <h2>➕ 교사 커스텀 문장 추가 (즉시 학습용)</h2>
+      <div style="margin-bottom: 10px;">
+        <label for="customTitle">작품명 / 제목</label>
+        <input type="text" id="customTitle" placeholder="예: 论语(논어) - 학이시습" />
+      </div>
+      <div style="margin-bottom: 10px;">
+        <label for="customAuthor">작자 / 출전</label>
+        <input type="text" id="customAuthor" placeholder="예: 孔子(공자)" />
+      </div>
+      <div style="margin-bottom: 10px;">
+        <label for="customHanzi">중국어 원문 (줄바꿈으로 구절 구분)</label>
+        <textarea id="customHanzi" rows="4" placeholder="学而时习之，&#10;不亦说乎？"></textarea>
+      </div>
+      <div style="margin-bottom: 10px;">
+        <label for="customHangul">우리말 발음 (선택, 줄바꿈으로 구분)</label>
+        <textarea id="customHangul" rows="2" placeholder="쉬에 얼 스 시 즈,"></textarea>
+      </div>
+      <div style="margin-bottom: 14px;">
+        <label for="customMeaning">해석 / 뜻 (선택, 줄바꿈으로 구분)</label>
+        <textarea id="customMeaning" rows="2" placeholder="배우고 때때로 익히면"></textarea>
+      </div>
+      <div style="display: flex; gap: 8px; justify-content: flex-end;">
+        <button onclick="closeModal('customModal')">닫기</button>
+        <button class="primary" onclick="addCustomPoem()">카드에 추가하고 바로 학습</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 개별 교사 명문장 추가 & 상호 교류 모달 -->
+  <div class="modal-backdrop hidden" id="shareQuoteModal">
+    <div class="modal">
+      <h2>🌐 명문장 추가 · 교사 상호 교류</h2>
+      <p style="font-size: 0.85rem; color: var(--ink-mid); margin-bottom: 12px;">
+        추가하신 문장은 <strong>원본 100선과 분리</strong>되어 저장되며, 구글 시트 웹앱 URL이 연결되어 있으면 <strong>[공유문장]</strong> 탭을 통해 다른 선생님들과 자동으로 상호 교류됩니다. (원본 수정·삭제 불가)
+      </p>
+      <div class="grid-2" style="margin-bottom: 10px;">
+        <div>
+          <label for="sqTopic">주제 선택</label>
+          <select id="sqTopic">
+            <option value="격려">격려 · 희망</option>
+            <option value="사랑">사랑 · 그리움</option>
+            <option value="우정">우정 · 이별</option>
+            <option value="학습">학습 · 학문</option>
+            <option value="인생">인생 · 처세</option>
+            <option value="자연">자연 · 풍류</option>
+            <option value="역사서">역사서</option>
+            <option value="소설·문학">소설 · 문학작품</option>
+            <option value="전쟁·애국">전쟁 · 애국</option>
+            <option value="애민·민본">애민 · 민본</option>
+            <option value="비분강개">비분강개</option>
+            <option value="기쁨·희망">기쁨 · 희망</option>
+            <option value="이상은">이상은</option>
+            <option value="두보">두보</option>
+            <option value="이백">이백</option>
+          </select>
+        </div>
+        <div>
+          <label for="sqAuthorTeacher">등록 교사명 (선택)</label>
+          <input type="text" id="sqAuthorTeacher" placeholder="예: 김선생 (양평고)" />
+        </div>
+      </div>
+      <div style="margin-bottom: 10px;">
+        <label for="sqTitle">작품명 / 제목</label>
+        <input type="text" id="sqTitle" placeholder="예: 맹자 · 양혜왕" />
+      </div>
+      <div style="margin-bottom: 10px;">
+        <label for="sqMeta">작자 / 출전</label>
+        <input type="text" id="sqMeta" placeholder="예: 孟子 · 梁惠王" />
+      </div>
+      <div style="margin-bottom: 10px;">
+        <label for="sqHanzi">중국어 원문 (병음 자동 생성)</label>
+        <input type="text" id="sqHanzi" placeholder="예: 仁者无敌。" />
+      </div>
+      <div style="margin-bottom: 10px;">
+        <label for="sqHangul">우리말 발음 (선택)</label>
+        <input type="text" id="sqHangul" placeholder="예: 런 져 우 디." />
+      </div>
+      <div style="margin-bottom: 14px;">
+        <label for="sqMeaning">해석 / 뜻</label>
+        <input type="text" id="sqMeaning" placeholder="예: 어진 사람은 적이 없다." />
+      </div>
+      <div style="display: flex; gap: 8px; justify-content: flex-end;">
+        <button onclick="closeModal('shareQuoteModal')">닫기</button>
+        <button class="primary" onclick="addSharedQuote()">등록 및 상호교류 전송</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 앱스크립트 만드는 법 모달 -->
+  <div class="modal-backdrop hidden" id="gasModal">
+    <div class="modal">
+      <h2>📘 앱스크립트(GAS) 만드는 법 & 타교사 안전 공유 안내</h2>
+      <ol>
+        <li>새 <strong>Google 스프레드시트</strong>를 만든 뒤 상단 메뉴 <strong>[확장 프로그램] → [Apps Script]</strong>를 엽니다.</li>
+        <li>아래 <strong>Code.gs 코드</strong>를 붙여 넣고 저장(Ctrl+S)합니다.</li>
+        <li>상단 함수 선택 창에서 <strong>setupEmptyTemplate</strong>을 고르고 <strong>[실행]</strong>을 눌러 빈 양식(<code>사용안내</code>, <code>문장관리</code>, <code>공유문장</code>)을 생성합니다.</li>
+        <li>우측 상단 <strong>[배포] → [새 배포]</strong>에서 유형: <strong>웹 앱</strong>, 액세스 권한: <strong>모든 사용자(Anyone)</strong>로 설정해 배포합니다.</li>
+        <li>발급된 <strong>웹 앱 URL</strong>을 복사해 위 설정 칸에 붙여 넣으면, 학생 제출 시 <strong>학급별 탭 자동 생성 + 학번순 정렬</strong>과 <strong>교사 간 문장 상호 교류</strong>가 모두 작동합니다.</li>
+        <li><strong>타교사 공유 시:</strong> 원본 학생 기록 탭을 모두 삭제한 빈 시트 사본의 주소 끝에 <code>/copy</code>를 붙여 공유하시면 학생 자료가 넘어가지 않으며, 앱의 원본 100선과 기본 5수는 코드에 잠겨 있어 원작가(신윤기) 외에는 수정할 수 없습니다.</li>
+      </ol>
+      <textarea readonly rows="12" style="font-family: monospace; font-size: 0.76rem; margin-bottom: 10px;">
+const HEADERS = ['제출일시','학급','학번','이름','작품/문장제목','원문(한자)','음성인식결과(STT)','낭독정확도(%)','타자속도(타/분)','타자정확도(%)','타자시간(초)','감상메모'];
+const SHARED_HEADERS = ['등록일시','주제','제목','출전','한자(원문)','병음','우리말발음','뜻','등록교사'];
+
+function setupEmptyTemplate() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss.getSheetByName('공유문장')) {
+    const sh = ss.insertSheet('공유문장');
+    sh.getRange(1,1,1,SHARED_HEADERS.length).setValues([SHARED_HEADERS]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  }
+  const g = ss.getSheetByName('사용안내') || ss.getSheets()[0];
+  g.setName('사용안내'); g.clear();
+  g.getRange('A1:A4').setValues([
+    ['한시·명문장 낭독·타자 연동 시트'],
+    ['공유문장 탭: 개별 교사가 추가한 문장만 저장·상호교류됩니다 (원본 100선은 앱 내부 잠금).'],
+    ['타교사 공유 시 학생 탭 삭제 후 /copy 링크로 배포하세요.'],
+    ['개발자: 신윤기']
+  ]);
+}
+
+// 공유 문장 목록 불러오기 (GET)
+function doGet(e) {
+  const action = (e && e.parameter && e.parameter.action) || '';
+  if (action === 'getSharedQuotes') {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sh = ss.getSheetByName('공유문장');
+    if (!sh || sh.getLastRow() < 2) {
+      return ContentService.createTextOutput(JSON.stringify({status:'ok', quotes:[]})).setMimeType(ContentService.MimeType.JSON);
+    }
+    const rows = sh.getRange(2, 1, sh.getLastRow()-1, SHARED_HEADERS.length).getValues();
+    const quotes = rows.map(r => ({
+      topic: String(r[1]||''), title: String(r[2]||''), meta: String(r[3]||''),
+      h: String(r[4]||''), p: String(r[5]||''), k: String(r[6]||''),
+      m: String(r[7]||''), teacher: String(r[8]||'')
+    }));
+    return ContentService.createTextOutput(JSON.stringify({status:'ok', quotes})).setMimeType(ContentService.MimeType.JSON);
+  }
+  return ContentService.createTextOutput(JSON.stringify({status:'ok', message:'GAS running'})).setMimeType(ContentService.MimeType.JSON);
+}
+
+// 학생 결과 저장 및 교사 공유 문장 추가 (POST)
+function doPost(e) {
+  const data = JSON.parse(e.postData.contents);
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+  // 개별 교사가 공유 문장을 추가하는 경우 (원본 수정 불가, 추가만 가능)
+  if (data.action === 'addSharedQuote') {
+    let sh = ss.getSheetByName('공유문장');
+    if (!sh) {
+      sh = ss.insertSheet('공유문장');
+      sh.getRange(1,1,1,SHARED_HEADERS.length).setValues([SHARED_HEADERS]).setFontWeight('bold');
+      sh.setFrozenRows(1);
+    }
+    sh.appendRow([new Date(), data.topic||'', data.title||'', data.meta||'', data.h||'', data.p||'', data.k||'', data.m||'', data.teacher||'']);
+    return ContentService.createTextOutput(JSON.stringify({status:'success'})).setMimeType(ContentService.MimeType.JSON);
+  }
+
+  // 학생 낭독·타자 결과 저장
+  let cls = (data.className || '미분류').trim();
+  let sheet = ss.getSheetByName(cls);
+  if (!sheet) {
+    sheet = ss.insertSheet(cls);
+    sheet.getRange(1,1,1,HEADERS.length).setValues([HEADERS]).setFontWeight('bold');
+    sheet.setFrozenRows(1);
+  }
+  sheet.appendRow([new Date(), cls, data.studentId||'', data.studentName||'', data.title||'', data.hanzi||'', data.transcript||'', data.accuracy||0, data.typingCpm||0, data.typingAcc||0, data.typingTime||0, data.memo||'']);
+  if (sheet.getLastRow() > 2) sheet.getRange(2,1,sheet.getLastRow()-1,HEADERS.length).sort({column:3,ascending:true});
+  return ContentService.createTextOutput(JSON.stringify({status:'success'})).setMimeType(ContentService.MimeType.JSON);
+}
+      </textarea>
+      <div style="text-align: right;">
+        <button class="primary" onclick="closeModal('gasModal')">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 원작가(신윤기) 원본 데이터 - 외부 수정 방지 (Object.freeze)
+    const BASIC_POEMS = Object.freeze([
+      {
+        title: "登鹳雀楼 (등관작루)",
+        meta: "王之涣 (왕지환) · 당나라 오언절구",
+        lines: [
+          { h: "白日 / 依山尽，", p: "bái rì / yī shān jìn,", k: "바이 르 / 이 샨 진,", m: "밝은 해는 산을 끼고 지고," },
+          { h: "黄河 / 入海流。", p: "huáng hé / rù hǎi liú.", k: "황 허 / 루 하이 리우.", m: "황하는 바다로 흘러드네." },
+          { h: "欲穷 / 千里目，", p: "yù qióng / qiān lǐ mù,", k: "위 치옹 / 치엔 리 무,", m: "천 리 먼 곳까지 다 보려 하거든," },
+          { h: "更上 / 一层楼。", p: "gèng shàng / yì céng lóu.", k: "껑 샹 / 이 청 러우.", m: "누각 한 층을 더 오르라." }
+        ]
+      },
+      {
+        title: "枫桥夜泊 (풍교야박)",
+        meta: "张继 (장계) · 당나라 칠언절구",
+        lines: [
+          { h: "月落 / 乌啼 / 霜满天，", p: "yuè luò / wū tí / shuāng mǎn tiān,", k: "위에 루어 / 우 티 / 슈앙 만 티엔,", m: "달 지고 까마귀 울며 서리 하늘에 가득한데," },
+          { h: "江枫 / 渔火 / 对愁眠。", p: "jiāng fēng / yú huǒ / duì chóu mián.", k: "지앙 펑 / 위 후어 / 두이 처우 미엔.", m: "강가 단풍과 고깃배 등불 마주하며 시름 속에 잠드네." },
+          { h: "姑苏 / 城外 / 寒山寺，", p: "gū sū / chéng wài / hán shān sì,", k: "구 수 / 청 와이 / 한 샨 쓰,", m: "고소성 밖 한산사의" },
+          { h: "夜半 / 钟声 / 到客船。", p: "yè bàn / zhōng shēng / dào kè chuán.", k: "예 반 / 종 셩 / 다오 커 추안.", m: "한밤중 종소리가 나그네 배까지 들려오네." }
+        ]
+      },
+      {
+        title: "静夜思 (정야사)",
+        meta: "李白 (이백) · 당나라 오언절구",
+        lines: [
+          { h: "床前 / 明月光，", p: "chuáng qián / míng yuè guāng,", k: "추앙 치엔 / 밍 위에 구앙,", m: "침상 앞 밝은 달빛이," },
+          { h: "疑是 / 地上霜。", p: "yí shì / dì shang shuāng.", k: "이 스 / 디 샹 슈앙.", m: "땅 위에 내린 서리인가 싶네." },
+          { h: "举头 / 望明月，", p: "jǔ tóu / wàng míng yuè,", k: "쥐 터우 / 왕 밍 위에,", m: "고개 들어 밝은 달을 바라보다," },
+          { h: "低头 / 思故乡。", p: "dī tóu / sī gù xiāng.", k: "디 터우 / 쓰 구 시앙.", m: "고개 숙여 고향을 그리워하네." }
+        ]
+      },
+      {
+        title: "七步诗 (칠보시)",
+        meta: "曹植 (조식) · 위나라",
+        lines: [
+          { h: "煮豆 / 燃豆萁，", p: "zhǔ dòu / rán dòu qí,", k: "주 더우 / 란 더우 치,", m: "콩을 삶는데 콩대를 태우니," },
+          { h: "豆在 / 釜中泣。", p: "dòu zài / fǔ zhōng qì.", k: "더우 짜이 / 푸 종 치.", m: "콩이 솥 안에서 우는구나." },
+          { h: "本是 / 同根生，", p: "běn shì / tóng gēn shēng,", k: "번 스 / 통 건 셩,", m: "본디 같은 뿌리에서 태어났거늘," },
+          { h: "相煎 / 何太急。", p: "xiāng jiān / hé tài jí.", k: "시앙 지엔 / 허 타이 지.", m: "어찌 이리 급하게 서로 볶아대는가." }
+        ]
+      },
+      {
+        title: "山中问答 (소이부답)",
+        meta: "李白 (이백) · 당나라 칠언절구",
+        lines: [
+          { h: "问余 / 何意 / 栖碧山，", p: "wèn yú / hé yì / qī bì shān,", k: "원 위 / 허 이 / 치 비 샨,", m: "무슨 뜻으로 푸른 산에 사느냐 묻기에," },
+          { h: "笑而 / 不答 / 心自闲。", p: "xiào ér / bù dá / xīn zì xián.", k: "시아오 얼 / 부 다 / 신 쯔 시엔.", m: "웃을 뿐 대답하지 않으니 마음 절로 한가롭네." },
+          { h: "桃花 / 流水 / 窅然去，", p: "táo huā / liú shuǐ / yǎo rán qù,", k: "타오 후아 / 리우 슈이 / 야오 란 취,", m: "복사꽃 흐르는 물에 아득히 떠나가니," },
+          { h: "别有 / 天地 / 非人间。", p: "bié yǒu / tiān dì / fēi rén jiān.", k: "비에 여우 / 티엔 디 / 페이 런 지엔.", m: "별천지가 있어 인간 세상이 아니라네." }
+        ]
+      }
+    ]);
+
+    // 원작가(신윤기) 원본 명문장 100선 (수정 불가)
+    const ORIGINAL_TOPIC_QUOTES = Object.freeze({
+      "격려": [
+        { title: "장풍파랑 (이백)", meta: "李白 · 行路难", h: "长风破浪会有时，直挂云帆济沧海。", p: "cháng fēng pò làng huì yǒu shí, zhí guà yún fān jì cāng hǎi.", k: "창 펑 포 랑 후이 여우 스, 즈 구아 윈 판 지 창 하이.", m: "거센 바람에 물결을 헤칠 날이 올 것이니, 돛을 높여 푸른 바다를 건너리라." },
+        { title: "천리행 (노자)", meta: "老子 · 道德经", h: "千里之行，始于足下。", p: "qiān lǐ zhī xíng, shǐ yú zú xià.", k: "치엔 리 즈 싱, 스 위 주 시아.", m: "천 리 길도 한 걸음부터 시작된다." },
+        { title: "주역 · 건괘", meta: "周易 · 乾卦", h: "天行健，君子以自强不息。", p: "tiān xíng jiàn, jūn zǐ yǐ zì qiáng bù xī.", k: "티엔 싱 지엔, 쥔 즈 이 즈 치앙 부 시.", m: "하늘의 운행이 힘차니 군자는 스스로 힘써 쉬지 않는다." },
+        { title: "순자 · 권학", meta: "荀子 · 劝学", h: "不积跬步，无以至千里。", p: "bù jī kuǐ bù, wú yǐ zhì qiān lǐ.", k: "부 지 쿠이 부, 우 이 즈 치엔 리.", m: "반걸음을 쌓지 않으면 천 리에 이를 수 없다." },
+        { title: "순자 · 청출어람", meta: "荀子 · 劝学", h: "青，取之于蓝，而青于蓝。", p: "qīng, qǔ zhī yú lán, ér qīng yú lán.", k: "칭, 취 즈 위 란, 얼 칭 위 란.", m: "푸른빛은 쪽에서 나왔으나 쪽보다 더 푸르다." },
+        { title: "유우석 · 누실명", meta: "刘禹锡 · 陋室铭", h: "山不在高，有仙则名。", p: "shān bù zài gāo, yǒu xiān zé míng.", k: "샨 부 자이 가오, 여우 시엔 저 밍.", m: "산은 높음에 있지 않고 신선이 있으면 유명해진다." },
+        { title: "육유 · 유산서촌", meta: "陆游 · 游山西村", h: "山重水复疑无路，柳暗花明又一村。", p: "shān chóng shuǐ fù yí wú lù, liǔ àn huā míng yòu yì cūn.", k: "샨 총 슈이 푸 이 우 루, 리우 안 후아 밍 여우 이 춘.", m: "산과 물이 겹쳐 길이 없는 듯했으나, 버들 우거지고 꽃 핀 또 하나의 마을이 나타난다." },
+        { title: "이백 · 장진주", meta: "李白 · 将进酒", h: "天生我材必有用。", p: "tiān shēng wǒ cái bì yǒu yòng.", k: "티엔 셩 워 차이 비 여우 용.", m: "하늘이 내 재능을 낳았으니 반드시 쓸모가 있다." },
+        { title: "왕안석 · 등비래봉", meta: "王安石 · 登飞来峰", h: "不畏浮云遮望眼，自缘身在最高层。", p: "bú wèi fú yún zhē wàng yǎn, zì yuán shēn zài zuì gāo céng.", k: "부 웨이 푸 윈 저 왕 옌, 즈 위엔 션 자이 쭈이 가오 청.", m: "뜬구름이 눈을 가려도 두렵지 않으니, 내 몸이 가장 높은 곳에 있기 때문이다." },
+        { title: "노자 · 대성약결", meta: "老子 · 道德经", h: "大器晚成。", p: "dà qì wǎn chéng.", k: "다 치 완 청.", m: "큰 그릇은 늦게 이루어진다." }
+      ],
+      "사랑": [
+        { title: "상사 (왕유)", meta: "王维 · 相思", h: "红豆生南国，春来发几枝。", p: "hóng dòu shēng nán guó, chūn lái fā jǐ zhī.", k: "홍 더우 셩 난 구어, 춘 라이 파 지 즈.", m: "붉은 콩은 남쪽 나라에서 나니, 봄이 오면 몇 가지가 돋을까." },
+        { title: "장한가 (백거이)", meta: "白居易 · 长恨歌", h: "在天愿作比翼鸟，在地愿为连理枝。", p: "zài tiān yuàn zuò bǐ yì niǎo, zài dì yuàn wéi lián lǐ zhī.", k: "짜이 티엔 위엔 쭈어 비 이 냐오, 짜이 디 위엔 웨이 리엔 리 즈.", m: "하늘에선 비익조가 되고 땅에선 연리지가 되길 원하네." },
+        { title: "시경 · 관저", meta: "诗经 · 关雎", h: "关关雎鸠，在河之洲。", p: "guān guān jū jiū, zài hé zhī zhōu.", k: "관 관 쥐 지우, 자이 허 즈 저우.", m: "구룩구룩 징경이새, 강 가운데 모래섬에 있네." },
+        { title: "시경 · 격고", meta: "诗经 · 击鼓", h: "执子之手，与子偕老。", p: "zhí zǐ zhī shǒu, yǔ zǐ xié lǎo.", k: "즈 즈 즈 서우, 위 즈 시에 라오.", m: "그대의 손을 잡고 그대와 함께 늙어가리." },
+        { title: "이백 · 삼오칠언", meta: "李白 · 三五七言", h: "入我相思门，知我相思苦。", p: "rù wǒ xiāng sī mén, zhī wǒ xiāng sī kǔ.", k: "루 워 시앙 쓰 먼, 즈 워 시앙 쓰 쿠.", m: "그리움의 문에 들어오면 내 그리움의 괴로움을 알리라." },
+        { title: "이상은 · 무제", meta: "李商隐 · 无题", h: "身无彩凤双飞翼，心有灵犀一点通。", p: "shēn wú cǎi fèng shuāng fēi yì, xīn yǒu líng xī yì diǎn tōng.", k: "션 우 차이 펑 슈앙 페이 이, 신 여우 링 시 이 디엔 통.", m: "몸에는 봉황의 두 날개가 없으나 마음은 서로 통하네." },
+        { title: "이상은 · 춘잠", meta: "李商隐 · 无题", h: "春蚕到死丝方尽，蜡炬成灰泪始干。", p: "chūn cán dào sǐ sī fāng jìn, là jù chéng huī lèi shǐ gān.", k: "춘 찬 다오 쓰 쓰 팡 진, 라 쥐 청 후이 레이 스 간.", m: "봄누에는 죽어서야 실이 끊어지고, 촛불은 재가 되어야 눈물이 마르네." },
+        { title: "유영 · 봉서오", meta: "柳永 · 蝶恋花", h: "衣带渐宽终不悔，为伊消得人憔悴。", p: "yī dài jiàn kuān zhōng bù huǐ, wèi yī xiāo dé rén qiáo cuì.", k: "이 다이 지엔 콴 종 부 후이, 웨이 이 시아오 더 런 치아오 추이.", m: "허리띠가 점점 헐거워져도 후회하지 않으니, 그대를 위해 수척해짐도 좋네." },
+        { title: "원진 · 이수", meta: "元稹 · 离思", h: "曾经沧海难为水，除却巫山不是云。", p: "céng jīng cāng hǎi nán wéi shuǐ, chú què wū shān bú shì yún.", k: "청 징 창 하이 난 웨이 슈이, 추 취에 우 샨 부 스 윈.", m: "큰 바다를 본 사람은 물을 물로 보지 않고, 무산을 본 사람은 구름을 구름으로 보지 않네." }
+      ],
+      "우정": [
+        { title: "송두소부 (왕발)", meta: "王勃 · 送杜少府之任蜀州", h: "海内存知己，天涯若比邻。", p: "hǎi nèi cún zhī jǐ, tiān yá ruò bǐ lín.", k: "하이 네이 춘 즈 지, 티엔 야 루어 비 린.", m: "세상에 마음을 알아주는 벗이 있다면, 하늘 끝도 가까운 이웃 같네." },
+        { title: "송원이사안서 (왕유)", meta: "王维 · 送元二使安西", h: "劝君更尽一杯酒，西出阳关无故人。", p: "quàn jūn gèng jìn yì bēi jiǔ, xī chū yáng guān wú gù rén.", k: "취엔 쥔 껑 진 이 베이 지우, 시 추 양 관 우 구 런.", m: "그대여 술 한 잔 더 드시게, 서쪽 양관 밖엔 옛 벗이 없으니." },
+        { title: "별동대 (고적)", meta: "高适 · 别董大", h: "莫愁前路无知己，天下谁人不识君。", p: "mò chóu qián lù wú zhī jǐ, tiān xià shuí rén bù shí jūn.", k: "모 처우 치엔 루 우 즈 지, 티엔 시아 슈이 런 부 스 쥔.", m: "앞길에 알아주는 이 없음을 근심 말라, 천하에 누가 그대를 모르겠는가." },
+        { title: "황학루송맹호연 (이백)", meta: "李白 · 黄鹤楼送孟浩然之广陵", h: "孤帆远影碧空尽，唯见长江天际流。", p: "gū fān yuǎn yǐng bì kōng jìn, wéi jiàn cháng jiāng tiān jì liú.", k: "구 판 위엔 잉 비 콩 진, 웨이 지엔 창 지앙 티엔 지 리우.", m: "외로운 돛단배 멀리 사라지고, 오직 양자강만 하늘 끝으로 흐르네." },
+        { title: "증왕륜 (이백)", meta: "李白 · 赠汪伦", h: "桃花潭水深千尺，不及汪伦送我情。", p: "táo huā tán shuǐ shēn qiān chǐ, bù jí wāng lún sòng wǒ qíng.", k: "타오 후아 탄 슈이 션 치엔 츠, 부 지 왕 룬 송 워 칭.", m: "도화담 물이 천 척이나 깊지만 왕륜이 나를 배웅하는 정에는 미치지 못하네." },
+        { title: "논어 · 유붕", meta: "孔子 · 论语", h: "有朋自远方来，不亦乐乎？", p: "yǒu péng zì yuǎn fāng lái, bù yì lè hu?", k: "여우 펑 즈 위엔 팡 라이, 부 이 러 후?", m: "벗이 먼 곳에서 찾아오니 또한 즐겁지 아니한가?" },
+        { title: "이백 · 송우인", meta: "李白 · 送友人", h: "挥手自兹去，萧萧班马鸣。", p: "huī shǒu zì zī qù, xiāo xiāo bān mǎ míng.", k: "후이 서우 즈 즈 취, 시아오 시아오 반 마 밍.", m: "손 흔들며 이로부터 떠나가니 떠나는 말도 쓸쓸히 우는구나." },
+        { title: "왕창령 · 부용루송신점", meta: "王昌龄 · 芙蓉楼送辛渐", h: "洛阳亲友如相问，一片冰心在玉壶。", p: "luò yáng qīn yǒu rú xiāng wèn, yí piàn bīng xīn zài yù hú.", k: "루어 양 친 여우 루 시앙 원, 이 피엔 빙 신 자이 위 후.", m: "낙양의 벗들이 묻거든 옥병 속 얼음 같은 맑은 마음이라 전해 주오." }
+      ],
+      "학습": [
+        { title: "논어 · 학이", meta: "孔子 · 论语", h: "学而时习之，不亦说乎？", p: "xué ér shí xí zhī, bù yì yuè hu?", k: "쉬에 얼 스 시 즈, 부 이 위에 후?", m: "배우고 때때로 익히면 또한 기쁘지 아니한가?" },
+        { title: "논어 · 위정", meta: "孔子 · 论语", h: "温故而知新，可以为师矣。", p: "wēn gù ér zhī xīn, kě yǐ wéi shī yǐ.", k: "원 구 얼 즈 신, 커 이 웨이 스 이.", m: "옛것을 익히어 새것을 알면 스승이 될 수 있다." },
+        { title: "논어 · 학이사", meta: "孔子 · 论语", h: "学而不思则罔，思而不学则殆。", p: "xué ér bù sī zé wǎng, sī ér bù xué zé dài.", k: "쉬에 얼 부 쓰 저 왕, 쓰 얼 부 쉬에 저 다이.", m: "배우기만 하고 생각지 않으면 어둡고, 생각만 하고 배우지 않으면 위태롭다." },
+        { title: "논어 · 삼인행", meta: "孔子 · 论语", h: "三人行，必有我师焉。", p: "sān rén xíng, bì yǒu wǒ shī yān.", k: "산 런 싱, 비 여우 워 스 옌.", m: "세 사람이 함께 가면 반드시 내 스승이 있다." },
+        { title: "논어 · 지지위지지", meta: "孔子 · 论语", h: "知之为知之，不知为不知，是知也。", p: "zhī zhī wéi zhī zhī, bù zhī wéi bù zhī, shì zhī yě.", k: "즈 즈 웨이 즈 즈, 부 즈 웨이 부 즈, 스 즈 예.", m: "아는 것을 안다 하고 모르는 것을 모른다 하는 것이 참된 앎이다." },
+        { title: "예기 · 학기", meta: "礼记 · 学记", h: "玉不琢，不成器；人不学，不知道。", p: "yù bù zhuó, bù chéng qì; rén bù xué, bù zhī dào.", k: "위 부 줘, 부 청 치; 런 부 쉬에, 부 즈 다오.", m: "옥은 다듬지 않으면 그릇이 되지 않고, 사람은 배우지 않으면 도를 알지 못한다." },
+        { title: "주희 · 관서유감", meta: "朱熹 · 观书有感", h: "问渠那得清如许，为有源头活水来。", p: "wèn qú nà dé qīng rú xǔ, wèi yǒu yuán tóu huó shuǐ lái.", k: "원 취 나 더 칭 루 쉬, 웨이 여우 위엔 터우 후어 슈이 라이.", m: "어찌 이리 맑은지 물으니 근원에서 맑은 물이 흘러오기 때문이라네." },
+        { title: "주희 · 권학시", meta: "朱熹 · 劝学", h: "少年易老学难成，一寸光阴不可轻。", p: "shào nián yì lǎo xué nán chéng, yí cùn guāng yīn bù kě qīng.", k: "샤오 니엔 이 라오 쉬에 난 청, 이 춘 광 인 부 커 칭.", m: "젊음은 쉽게 늙고 학문은 이루기 어려우니 짧은 시간도 가벼이 여기지 말라." },
+        { title: "두보 · 독서파만권", meta: "杜甫 · 奉赠韦左丞丈二十二韵", h: "读书破万卷，下笔如有神。", p: "dú shū pò wàn juàn, xià bǐ rú yǒu shén.", k: "두 슈 포 완 쥐엔, 시아 비 루 여우 션.", m: "만 권의 책을 읽어 통달하면 붓을 놀림에 신이 돕는 듯하다." },
+        { title: "한유 · 업정우근", meta: "韩愈 · 进学解", h: "业精于勤，荒于嬉。", p: "yè jīng yú qín, huāng yú xī.", k: "예 징 위 친, 황 위 시.", m: "학업은 부지런함에서 정교해지고, 놀이에 빠지면 거칠어진다." }
+      ],
+      "인생": [
+        { title: "맹자 · 고자하", meta: "孟子", h: "天将降大任于是人也，必先苦其心志。", p: "tiān jiāng jiàng dà rèn yú shì rén yě, bì xiān kǔ qí xīn zhì.", k: "티엔 지앙 지앙 다 런 위 스 런 예, 비 시엔 쿠 치 신 즈.", m: "하늘이 장차 큰 임무를 맡기려 할 때는 반드시 먼저 그 마음을 괴롭게 한다." },
+        { title: "논어 · 기소불욕", meta: "孔子 · 论语", h: "己所不欲，勿施于人。", p: "jǐ suǒ bú yù, wù shī yú rén.", k: "지 숴 부 위, 우 스 위 런.", m: "자기가 원하지 않는 바를 남에게 베풀지 말라." },
+        { title: "논어 · 지자불혹", meta: "孔子 · 论语", h: "知者不惑，仁者不忧，勇者不惧。", p: "zhì zhě bú huò, rén zhě bù yōu, yǒng zhě bú jù.", k: "즈 져 부 후어, 런 져 부 여우, 용 져 부 쥐.", m: "지혜로운 자는 미혹되지 않고, 어진 자는 근심하지 않으며, 용감한 자는 두려워하지 않는다." },
+        { title: "노자 · 지족상락", meta: "老子 · 道德经", h: "知足者富。", p: "zhī zú zhě fù.", k: "즈 주 져 푸.", m: "만족할 줄 아는 사람이 부유하다." },
+        { title: "노자 · 상선약수", meta: "老子 · 道德经", h: "上善若水，水善利万物而不争。", p: "shàng shàn ruò shuǐ, shuǐ shàn lì wàn wù ér bù zhēng.", k: "샹 샨 루어 슈이, 슈이 샨 리 완 우 얼 부 정.", m: "최상의 선은 물과 같으니, 물은 만물을 이롭게 하면서도 다투지 않는다." },
+        { title: "장자 · 오생유애", meta: "庄子 · 养生主", h: "吾生也有涯，而知也无涯。", p: "wú shēng yě yǒu yá, ér zhī yě wú yá.", k: "우 셩 예 여우 야, 얼 즈 예 우 야.", m: "내 삶은 끝이 있으나 앎은 끝이 없다." },
+        { title: "소식 · 수조가두", meta: "苏轼 · 水调歌头", h: "人有悲欢离合，月有阴晴圆缺。", p: "rén yǒu bēi huān lí hé, yuè yǒu yīn qíng yuán quē.", k: "런 여우 베이 환 리 허, 위에 여우 인 칭 위엔 취에.", m: "사람에겐 슬픔과 기쁨, 이별과 만남이 있고 달엔 흐림과 맑음, 참과 이지러짐이 있네." },
+        { title: "굴원 · 이소", meta: "屈原 · 离骚", h: "路漫漫其修远兮，吾将上下而求索。", p: "lù màn màn qí xiū yuǎn xī, wú jiāng shàng xià ér qiú suǒ.", k: "루 만 만 치 시우 위엔 시, 우 지앙 샹 시아 얼 치우 숴.", m: "길이 멀고 아득하니 내 위아래로 두루 찾고 구하리라." },
+        { title: "도연명 · 음주", meta: "陶渊明 · 饮酒", h: "采菊东篱下，悠然见南山。", p: "cǎi jú dōng lí xià, yōu rán jiàn nán shān.", k: "차이 쥐 동 리 시아, 여우 란 지엔 난 샨.", m: "동쪽 울타리 아래 국화를 꺾으며 한가로이 남산을 바라보네." }
+      ],
+      "자연": [
+        { title: "춘효 (맹호연)", meta: "孟浩然 · 春晓", h: "春眠不觉晓，处处闻啼鸟。", p: "chūn mián bù jué xiǎo, chù chù wén tí niǎo.", k: "춘 미엔 부 쥐에 시아오, 추 추 원 티 냐오.", m: "봄잠에 날 밝는 줄도 몰랐더니, 곳곳에서 새 우는 소리 들리네." },
+        { title: "망여산폭포 (이백)", meta: "李白 · 望庐山瀑布", h: "飞流直下三千尺，疑是银河落九天。", p: "fēi liú zhí xià sān qiān chǐ, yí shì yín hé luò jiǔ tiān.", k: "페이 리우 즈 시아 산 치엔 츠, 이 스 인 허 루어 지우 티엔.", m: "날아 흐르는 물 삼천 척을 곧장 떨어지니, 은하수가 하늘에서 쏟아지는 듯하네." },
+        { title: "강설 (유종원)", meta: "柳宗元 · 江雪", h: "千山鸟飞绝，万径人踪灭。", p: "qiān shān niǎo fēi jué, wàn jìng rén zōng miè.", k: "치엔 샨 냐오 페이 쥐에, 완 징 런 종 미에.", m: "온 산에 새가 날지 않고 모든 길에 사람 자취 끊어졌네." },
+        { title: "절구 (두보)", meta: "杜甫 · 绝句", h: "两个黄鹂鸣翠柳，一行白鹭上青天。", p: "liǎng gè huáng lí míng cuì liǔ, yì háng bái lù shàng qīng tiān.", k: "리앙 거 황 리 밍 추이 리우, 이 항 바이 루 샹 칭 티엔.", m: "두 마리 꾀꼬리 푸른 버들에서 울고, 한 줄 백로는 푸른 하늘로 오르네." },
+        { title: "음호상초청후우 (소식)", meta: "苏轼 · 饮湖上初晴后雨", h: "水光潋滟晴方好，山色空蒙雨亦奇。", p: "shuǐ guāng liàn yàn qíng fāng hǎo, shān sè kōng méng yǔ yì qí.", k: "슈이 광 리엔 옌 칭 팡 하오, 샨 써 콩 멍 위 이 치.", m: "물결 반짝임은 맑은 날이 좋고, 아득한 산빛은 비 오는 날도 기이하네." },
+        { title: "산거추명 (왕유)", meta: "王维 · 山居秋暝", h: "明月松间照，清泉石上流。", p: "míng yuè sōng jiān zhào, qīng quán shí shàng liú.", k: "밍 위에 송 지엔 자오, 칭 취엔 스 샹 리우.", m: "밝은 달은 소나무 사이를 비추고 맑은 샘은 돌 위로 흐르네." },
+        { title: "영류 (하지장)", meta: "贺知章 · 咏柳", h: "碧玉妆成一树高，万条垂下绿丝绦。", p: "bì yù zhuāng chéng yí shù gāo, wàn tiáo chuí xià lǜ sī tāo.", k: "비 위 좡 청 이 슈 가오, 완 티아오 추이 시아 뤼 쓰 타오.", m: "푸른 옥으로 단장한 한 그루 높은 나무, 만 갈래 늘어진 초록 실타래." },
+        { title: "천정사 · 추사 (마치원)", meta: "马致远 · 天净沙·秋思", h: "枯藤老树昏鸦，小桥流水人家。", p: "kū téng lǎo shù hūn yā, xiǎo qiáo liú shuǐ rén jiā.", k: "쿠 텅 라오 슈 훈 야, 시아오 치아오 리우 슈이 런 지아.", m: "마른 덩굴 늙은 나무에 저문 까마귀, 작은 다리 흐르는 물가의 인가." }
+      ],
+      "역사서": [
+        { title: "사기 · 진섭세가", meta: "司马迁 · 史记", h: "王侯将相，宁有种乎！", p: "wáng hóu jiàng xiàng, nìng yǒu zhǒng hu!", k: "왕 허우 지앙 시앙, 닝 여우 종 후!", m: "왕후장상의 씨가 어찌 따로 있겠는가!" },
+        { title: "사기 · 보임안서", meta: "司马迁 · 报任安书", h: "人固有一死，或重于泰山，或轻于鸿毛。", p: "rén gù yǒu yì sǐ, huò zhòng yú tài shān, huò qīng yú hóng máo.", k: "런 구 여우 이 쓰, 후어 종 위 타이 샨, 후어 칭 위 홍 마오.", m: "사람은 본래 한 번 죽으나, 혹은 태산보다 무겁고 혹은 기러기 털보다 가볍다." },
+        { title: "사기 · 연세", meta: "司马迁 · 史记", h: "桃李不言，下自成蹊。", p: "táo lǐ bù yán, xià zì chéng xī.", k: "타오 리 부 옌, 시아 즈 청 시.", m: "복숭아와 오얏나무는 말이 없어도 그 아래 저절로 길이 생긴다." },
+        { title: "사기 · 월왕구천세가", meta: "司马迁 · 史记", h: "狡兔死，走狗烹。", p: "jiǎo tù sǐ, zǒu gǒu pēng.", k: "지아오 투 쓰, 저우 거우 펑.", m: "교활한 토끼가 죽으면 사냥개를 삶아 먹는다." },
+        { title: "사기 · 회음후열전", meta: "司马迁 · 史记", h: "多多益善。", p: "duō duō yì shàn.", k: "두어 두어 이 샨.", m: "많으면 많을수록 더욱 좋다." },
+        { title: "한서 · 이광열전", meta: "班固 · 汉书", h: "不教而杀谓之虐。", p: "bú jiào ér shā wèi zhī nüè.", k: "부 지아오 얼 샤 웨이 즈 뉘에.", m: "가르치지 않고 죽이는 것을 포악함이라 한다." },
+        { title: "후한서 · 경엄전", meta: "范晔 · 后汉书", h: "有志者，事竟成。", p: "yǒu zhì zhě, shì jìng chéng.", k: "여우 즈 져, 스 징 청.", m: "뜻이 있는 사람은 일을 마침내 이룬다." },
+        { title: "자치통감 · 당태종", meta: "司马光 · 资治通鉴", h: "以铜为镜，可以正衣冠；以古为镜，可以知兴替。", p: "yǐ tóng wéi jìng, kě yǐ zhèng yī guān; yǐ gǔ wéi jìng, kě yǐ zhī xīng tì.", k: "이 통 웨이 징, 커 이 정 이 관; 이 구 웨이 징, 커 이 즈 싱 티.", m: "구리로 거울 삼으면 의관을 바르게 하고, 역사를 거울 삼으면 흥망을 안다." },
+        { title: "좌전 · 소공", meta: "左传", h: "人非圣贤，孰能无过？", p: "rén fēi shèng xián, shú néng wú guò?", k: "런 페이 셩 시엔, 슈 넝 우 구어?", m: "사람은 성현이 아닌데 누가 허물이 없겠는가?" },
+        { title: "국어 · 주유", meta: "国语", h: "防民之口，甚于防川。", p: "fáng mín zhī kǒu, shèn yú fáng chuān.", k: "팡 민 즈 커우, 션 위 팡 추안.", m: "백성의 입을 막는 것은 강물을 막는 것보다 더 어렵다." }
+      ],
+      "소설·문학": [
+        { title: "삼국지연의 · 개권", meta: "罗贯中 · 三国演义", h: "话说天下大势，分久必合，合久必分。", p: "huà shuō tiān xià dà shì, fēn jiǔ bì hé, hé jiǔ bì fēn.", k: "후아 숴 티엔 시아 다 스, 펀 지우 비 허, 허 지우 비 펀.", m: "천하의 대세는 나뉜 지 오래되면 반드시 합쳐지고, 합쳐진 지 오래되면 반드시 나뉜다." },
+        { title: "삼국지연의 · 조조", meta: "罗贯中 · 三国演义", h: "宁教我负天下人，休教天下人负我。", p: "nìng jiào wǒ fù tiān xià rén, xiū jiào tiān xià rén fù wǒ.", k: "닝 지아오 워 푸 티엔 시아 런, 시우 지아오 티엔 시아 런 푸 워.", m: "내가 천하 사람을 저버릴지언정 천하 사람이 나를 저버리게 하지 않겠다." },
+        { title: "홍루몽 · 호료가", meta: "曹雪芹 · 红楼梦", h: "满纸荒唐言，一把辛酸泪。", p: "mǎn zhǐ huāng táng yán, yì bǎ xīn suān lèi.", k: "만 즈 황 탕 옌, 이 바 신 수안 레이.", m: "종이 가득 황당한 말들이나 한 움큼 쓰라린 눈물이 담겨 있네." },
+        { title: "홍루몽 · 만사", meta: "曹雪芹 · 红楼梦", h: "世事洞明皆学问，人情练达即文章。", p: "shì shì dòng míng jiē xué wèn, rén qíng liàn dá jí wén zhāng.", k: "스 스 동 밍 지에 쉬에 원, 런 칭 리엔 다 지 원 장.", m: "세상일을 환히 꿰뚫는 것이 학문이요, 인정에 익숙한 것이 문장이다." },
+        { title: "루쉰 · 고향", meta: "鲁迅 · 故乡", h: "其实地上本没有路，走的人多了，也便成了路。", p: "qí shí dì shang běn méi yǒu lù, zǒu de rén duō le, yě biàn chéng le lù.", k: "치 스 디 샹 번 메이 여우 루, 저우 더 런 두어 러, 예 비엔 청 러 루.", m: "사실 땅 위에는 본래 길이 없었으나, 걸어가는 사람이 많아지면 길이 된다." },
+        { title: "루쉰 · 자조", meta: "鲁迅 · 自嘲", h: "横眉冷对千夫指，俯首甘为孺子牛。", p: "héng méi lěng duì qiān fū zhǐ, fǔ shǒu gān wéi rú zǐ niú.", k: "헝 메이 렁 두이 치엔 푸 즈, 푸 서우 간 웨이 루 즈 니우.", m: "눈썹을 찌푸려 뭇 비난에 맞서고, 고개 숙여 어린아이들의 소가 되리." },
+        { title: "수호전 · 사해", meta: "施耐庵 · 水浒传", h: "四海之内，皆兄弟也。", p: "sì hǎi zhī nèi, jiē xiōng dì yě.", k: "쓰 하이 즈 네이, 지에 시옹 디 예.", m: "온 세상 사람들은 모두 형제다." },
+        { title: "주자청 · 배영", meta: "朱自清 · 背影", h: "我看见他戴着黑布小帽，蹒跚地走到铁道边。", p: "wǒ kàn jiàn tā dài zhe hēi bù xiǎo mào, pán shān de zǒu dào tiě dào biān.", k: "워 칸 지엔 타 다이 저 헤이 부 시아오 마오, 판 샨 더 저우 다오 티에 다오 비엔.", m: "나는 그가 검은 천 모자를 쓰고 뒤뚱거리며 철길로 걸어가는 것을 보았다." }
+      ],
+      "전쟁·애국": [
+        { title: "손자병법 · 모공", meta: "孙武 · 孙子兵法", h: "知己知彼，百战不殆。", p: "zhī jǐ zhī bǐ, bǎi zhàn bú dài.", k: "즈 지 즈 비, 바이 잔 부 다이.", m: "나를 알고 적을 알면 백 번 싸워도 위태롭지 않다." },
+        { title: "손자병법 · 부전이굴", meta: "孙武 · 孙子兵法", h: "不战而屈人之兵，善之善者也。", p: "bú zhàn ér qū rén zhī bīng, shàn zhī shàn zhě yě.", k: "부 잔 얼 취 런 즈 빙, 샨 즈 샨 져 예.", m: "싸우지 않고 적의 군사를 굴복시키는 것이 최선 중의 최선이다." },
+        { title: "악비 · 만강홍", meta: "岳飞 · 满江红", h: "莫等闲，白了少年头，空悲切！", p: "mò děng xián, bái le shào nián tóu, kōng bēi qiè!", k: "모 덩 시엔, 바이 러 샤오 니엔 터우, 콩 베이 치에!", m: "헛되이 세월 보내 젊은 머리 희어지고 부질없이 슬퍼하지 말라!" },
+        { title: "문천상 · 과령정양", meta: "文天祥 · 过零丁洋", h: "人生自古谁无死？留取丹心照汗青。", p: "rén shēng zì gǔ shuí wú sǐ? liú qǔ dān xīn zhào hàn qīng.", k: "런 셩 즈 구 슈이 우 쓰? 리우 취 단 신 자오 한 칭.", m: "예로부터 죽지 않는 사람이 어디 있으랴, 붉은 충심을 역사에 남기리라." },
+        { title: "왕창령 · 출새", meta: "王昌龄 · 出塞", h: "但使龙城飞将在，不教胡马度阴山。", p: "dàn shǐ lóng chéng fēi jiàng zài, bú jiào hú mǎ dù yīn shān.", k: "단 스 롱 청 페이 지앙 자이, 부 지아오 후 마 두 인 샨.", m: "용성의 비장만 살아있다면 오랑캐 말이 음산을 넘지 못하리." },
+        { title: "왕한 · 양주사", meta: "王翰 · 凉州词", h: "醉卧沙场君莫笑，古来征战几人回？", p: "zuì wò shā chǎng jūn mò xiào, gǔ lái zhēng zhàn jǐ rén huí?", k: "쭈이 워 샤 창 쥔 모 시아오, 구 라이 정 잔 지 런 후이?", m: "전장에 취해 누웠다고 웃지 마오, 예부터 싸움터에 나가 몇이나 돌아왔던가." },
+        { title: "고염무 · 천하흥망", meta: "顾炎武 · 日知录", h: "天下兴亡，匹夫有责。", p: "tiān xià xīng wáng, pǐ fū yǒu zé.", k: "티엔 시아 싱 왕, 피 푸 여우 저.", m: "천하의 흥망에는 필부에게도 책임이 있다." },
+        { title: "육유 · 시아", meta: "陆游 · 示儿", h: "王师北定中原日，家祭无忘告乃翁。", p: "wáng shī běi dìng zhōng yuán rì, jiā jì wú wàng gào nǎi wēng.", k: "왕 스 베이 딩 종 위엔 르, 지아 지 우 왕 가오 나이 웡.", m: "나라 군대가 중원을 평정하는 날, 제사 때 이 아비에게 꼭 알려 다오." },
+        { title: "신기질 · 파진자", meta: "辛弃疾 · 破阵子", h: "了却君王天下事，赢得生前身后名。", p: "liǎo què jūn wáng tiān xià shì, yíng dé shēng qián shēn hòu míng.", k: "리아오 취에 쥔 왕 티엔 시아 스, 잉 더 셩 치엔 션 허우 밍.", m: "임금의 천하대사를 완수하여 생전과 사후의 이름을 얻으리." }
+      ],
+      "애민·민본": [
+        { title: "맹자 · 진심하", meta: "孟子 · 尽心下", h: "民为贵，社稷次之，君为轻。", p: "mín wéi guì, shè jì cì zhī, jūn wéi qīng.", k: "민 웨이 구이, 셔 지 츠 즈, 쥔 웨이 칭.", m: "백성이 가장 귀하고, 사직은 그다음이며, 임금은 가볍다." },
+        { title: "범중엄 · 악양루기", meta: "范仲淹 · 岳阳楼记", h: "先天下之忧而忧，后天下之乐而乐。", p: "xiān tiān xià zhī yōu ér yōu, hòu tiān xià zhī lè ér lè.", k: "시엔 티엔 시아 즈 여우 얼 여우, 허우 티엔 시아 즈 러 얼 러.", m: "천하의 근심을 먼저 근심하고, 천하의 즐거움을 나중에 즐거워한다." },
+        { title: "두보 · 모옥위추풍소파가", meta: "杜甫 · 茅屋为秋风所破歌", h: "安得广厦千万间，大庇天下寒士俱欢颜！", p: "ān dé guǎng shà qiān wàn jiān, dà bì tiān xià hán shì jù huān yán!", k: "안 더 광 샤 치엔 완 지엔, 다 비 티엔 시아 한 쓰 쥐 환 옌!", m: "어찌하면 천만 칸 큰 집을 얻어 천하의 가난한 선비들을 기쁘게 덮어줄까!" },
+        { title: "정판교 · 죽석", meta: "郑板桥 · 潍县署中画竹呈年伯包大中丞括", h: "些小吾曹州县吏，一枝一叶总关情。", p: "xiē xiǎo wú cáo zhōu xiàn lì, yì zhī yì yè zǒng guān qíng.", k: "시에 시아오 우 차오 저우 시엔 리, 이 즈 이 예 종 관 칭.", m: "보잘것없는 우리 지방 관리지만, 백성의 작은 고통 하나에도 마음이 쓰인다." },
+        { title: "이신 · 민농", meta: "李绅 · 悯农", h: "谁知盘中餐，粒粒皆辛苦。", p: "shuí zhī pán zhōng cān, lì lì jiē xīn kǔ.", k: "슈이 즈 판 종 찬, 리 리 지에 신 쿠.", m: "누가 알리, 그릇 속 밥알 한 톨마다 모두 땀방울임을." },
+        { title: "상서 · 태서", meta: "尚书 · 泰誓", h: "民之所欲，天必从之。", p: "mín zhī suǒ yù, tiān bì cóng zhī.", k: "민 즈 숴 위, 티엔 비 총 즈.", m: "백성이 원하는 바는 하늘도 반드시 따른다." },
+        { title: "순자 · 왕제", meta: "荀子 · 王制", h: "水能载舟，亦能覆舟。", p: "shuǐ néng zài zhōu, yì néng fù zhōu.", k: "슈이 넝 자이 저우, 이 넝 푸 저우.", m: "물은 배를 띄울 수도 있지만 배를 뒤집을 수도 있다." },
+        { title: "맹자 · 양혜왕상", meta: "孟子 · 梁惠王上", h: "老吾老，以及人之老；幼吾幼，以及人之幼。", p: "lǎo wú lǎo, yǐ jí rén zhī lǎo; yòu wú yòu, yǐ jí rén zhī yòu.", k: "라오 우 라오, 이 지 런 즈 라오; 여우 우 여우, 이 지 런 즈 여우.", m: "내 부모를 공경하듯 남의 부모를 공경하고, 내 아이를 아끼듯 남의 아이를 아낀다." }
+      ],
+      "비분강개": [
+        { title: "형가 · 역수가", meta: "荆轲 · 易水歌", h: "风萧萧兮易水寒，壮士一去兮不复还！", p: "fēng xiāo xiāo xī yì shuǐ hán, zhuàng shì yí qù xī bú fù huán!", k: "펑 시아오 시아오 시 이 슈이 한, 좡 쓰 이 취 시 부 푸 환!", m: "바람은 쓸쓸히 불고 역수는 차가운데, 장사는 한 번 가면 다시 돌아오지 못하네!" },
+        { title: "항우 · 해하가", meta: "项羽 · 垓下歌", h: "力拔山兮气盖世，时不利兮骓不逝。", p: "lì bá shān xī qì gài shì, shí bú lì xī zhuī bú shì.", k: "리 바 샨 시 치 가이 쓰, 스 부 리 시 주이 부 스.", m: "힘은 산을 뽑고 기개는 세상을 덮었건만, 시운이 불리하니 말도 나아가지 않네." },
+        { title: "진자앙 · 등유주대가", meta: "陈子昂 · 登幽州台歌", h: "前不见古人，后不见来者。念天地之悠悠，独怆然而涕下。", p: "qián bú jiàn gǔ rén, hòu bú jiàn lái zhě. niàn tiān dì zhī yōu yōu, dú chuàng rán ér tì xià.", k: "치엔 부 지엔 구 런, 허우 부 지엔 라이 져. 니엔 티엔 디 즈 여우 여우, 두 추앙 란 얼 티 시아.", m: "앞을 봐도 옛사람 보이지 않고 뒤를 봐도 올 사람 없네. 아득한 천지를 생각하며 홀로 눈물 흘리노라." },
+        { title: "두보 · 춘망", meta: "杜甫 · 春望", h: "国破山河在，城春草木深。", p: "guó pò shān hé zài, chéng chūn cǎo mù shēn.", k: "구어 포 샨 허 자이, 청 춘 차오 무 션.", m: "나라는 깨어졌어도 산하는 남았고, 성에 봄이 오니 풀과 나무만 무성하네." },
+        { title: "조조 · 단가행", meta: "曹操 · 短歌行", h: "对酒当歌，人生几何！譬如朝露，去日苦多。", p: "duì jiǔ dāng gē, rén shēng jǐ hé! pì rú zhāo lù, qù rì kǔ duō.", k: "두이 지우 당 거, 런 셩 지 허! 피 루 자오 루, 취 르 쿠 두어.", m: "술을 앞에 두고 노래하니 인생이 얼마나 되리, 아침 이슬 같아 지나간 날만 많구나." },
+        { title: "신기질 · 경구북고정", meta: "辛弃疾 · 永遇乐", h: "廉颇老矣，尚能饭否？", p: "lián pō lǎo yǐ, shàng néng fàn fǒu?", k: "리엔 포 라오 이, 샹 넝 판 퍼우?", m: "염파가 늙었으니 아직도 밥을 잘 먹을 수 있는가?" },
+        { title: "이백 · 행로난", meta: "李白 · 行路难", h: "行路难！行路难！多歧路，今安在？", p: "xíng lù nán! xíng lù nán! duō qí lù, jīn ān zài?", k: "싱 루 난! 싱 루 난! 두어 치 루, 진 안 자이?", m: "세상길 험하구나! 갈림길 많은데 지금 어디에 있는가?" }
+      ],
+      "기쁨·희망": [
+        { title: "맹교 · 등과후", meta: "孟郊 · 登科后", h: "春风得意马蹄疾，一日看尽长安花。", p: "chūn fēng dé yì mǎ tí jí, yí rì kàn jìn cháng ān huā.", k: "춘 펑 더 이 마 티 지, 이 르 칸 진 창 안 후아.", m: "봄바람에 뜻을 얻어 말발굽도 빠르니, 하루 만에 장안의 꽃을 다 보겠네." },
+        { title: "두보 · 문관군수하남하북", meta: "杜甫 · 闻官军收河南河北", h: "白日放歌须纵酒，青春作伴好还乡。", p: "bái rì fàng gē xū zòng jiǔ, qīng chūn zuò bàn hǎo huán xiāng.", k: "바이 르 팡 거 쉬 종 지우, 칭 춘 쭤 반 하오 환 시앙.", m: "대낮에 크게 노래하고 술 마시며, 봄빛을 벗 삼아 고향으로 돌아가리!" },
+        { title: "이백 · 조발백제성", meta: "李白 · 早发白帝城", h: "两岸猿声啼不住，轻舟已过万重山。", p: "liǎng àn yuán shēng tí bú zhù, qīng zhōu yǐ guò wàn chóng shān.", k: "리앙 안 위엔 셩 티 부 주, 칭 저우 이 구어 완 총 샨.", m: "양안의 원숭이 울음 그치지 않는데, 가벼운 배는 벌써 만 겹 산을 지났네." },
+        { title: "소식 · 정풍파", meta: "苏轼 · 定风波", h: "竹杖芒鞋轻胜马，谁怕？一蓑烟雨任平生。", p: "zhú zhàng máng xié qīng shèng mǎ, shuí pà? yì suō yān yǔ rèn píng shēng.", k: "주 장 망 시에 칭 셩 마, 슈이 파? 이 숴 옌 위 런 핑 셩.", m: "대나무 지팡이와 짚신이 말보다 가벼우니 무엇을 두려워하랴, 평생 비바람 속에 살리라." },
+        { title: "유우석 · 추사", meta: "刘禹锡 · 秋词", h: "自古逢秋悲寂寥，我言秋日胜春朝。", p: "zì gǔ féng qiū bēi jì liáo, wǒ yán qiū rì shèng chūn zhāo.", k: "즈 구 펑 치우 베이 지 리아오, 워 옌 치우 르 셩 춘 자오.", m: "예부터 가을 만나면 쓸쓸하다 슬퍼하나, 나는 가을이 봄날보다 낫다 말하네." },
+        { title: "왕유 · 종남별업", meta: "王维 · 终南别业", h: "行到水穷处，坐看云起时。", p: "xíng dào shuǐ qióng chù, zuò kàn yún qǐ shí.", k: "싱 다오 슈이 치옹 추, 쭤 칸 윈 치 스.", m: "걷다가 물 다한 곳에 이르면, 앉아 구름 피어오르는 때를 바라보네." },
+        { title: "이백 · 장진주", meta: "李白 · 将进酒", h: "人生得意须尽欢，莫使金樽空对月。", p: "rén shēng dé yì xū jìn huān, mò shǐ jīn zūn kōng duì yuè.", k: "런 셩 더 이 쉬 진 환, 모 스 진 쭌 콩 두이 위에.", m: "인생에서 뜻을 얻었을 때 마음껏 즐겨라, 황금 술잔을 달 아래 비워두지 말라." },
+        { title: "양만리 · 효출정자", meta: "杨万里 · 晓出净慈寺送林子方", h: "接天莲叶无穷碧，映日荷花别样红。", p: "jiē tiān lián yè wú qióng bì, yìng rì hé huā bié yàng hóng.", k: "지에 티엔 리엔 예 우 치옹 비, 잉 르 허 후아 비에 양 홍.", m: "하늘에 닿은 연잎은 끝없이 푸르고, 해에 비친 연꽃은 유난히 붉구나." }
+      ],
+      "이상은": [
+        { title: "금슬 · 거문고 50줄 (이상은)", meta: "李商隐 · 锦瑟", h: "锦瑟无端五十弦，一弦一柱思华年。", p: "jǐn sè wú duān wǔ shí xián, yì xián yì zhù sī huá nián.", k: "진 써 우 두안 우 스 시엔, 이 시엔 이 주 쓰 후아 니엔.", m: "비단 거문고는 까닭 없이 오십 줄인데, 한 줄 한 기둥마다 지나간 청춘을 떠올리네." },
+        { title: "금슬 · 장생몽접 (이상은)", meta: "李商隐 · 锦瑟", h: "庄生晓梦迷蝴蝶，望帝春心托杜鹃。", p: "zhuāng shēng xiǎo mèng mí hú dié, wàng dì chūn xīn tuō dù juān.", k: "좡 셩 시아오 멍 미 후 디에, 왕 디 춘 신 투어 두 쥐엔.", m: "장자는 새벽 꿈에 나비에 미혹되고, 망제는 봄날의 마음을 두견새에 의탁했네." },
+        { title: "금슬 · 창해월명 (이상은)", meta: "李商隐 · 锦瑟", h: "沧海月明珠有泪，蓝田日暖玉生烟。", p: "cāng hǎi yuè míng zhū yǒu lèi, lán tián rì nuǎn yù shēng yān.", k: "창 하이 위에 밍 주 여우 레이, 란 티엔 르 누안 위 셩 옌.", m: "푸른 바다 밝은 달 아래 진주는 눈물을 머금고, 남전의 따스한 햇살 아래 옥에서 아지랑이가 피어나네." },
+        { title: "야우기북 (이상은)", meta: "李商隐 · 夜雨寄北", h: "何当共剪西窗烛，却话巴山夜雨时。", p: "hé dāng gòng jiǎn xī chuāng zhú, què huà bā shān yè yǔ shí.", k: "허 당 공 지엔 시 추앙 주, 취에 후아 바 샨 예 위 스.", m: "언제쯤 함께 서창 촛불 심지를 자르며, 파산에서 밤비 내리던 때를 이야기할까." },
+        { title: "낙유원 (이상은)", meta: "李商隐 · 乐游原", h: "夕阳无限好，只是近黄昏。", p: "xī yáng wú xiàn hǎo, zhǐ shì jìn huáng hūn.", k: "시 양 우 시엔 하오, 즈 스 진 황 훈.", m: "석양이 한없이 아름답지만, 다만 황혼이 가까울 뿐이네." }
+      ],
+      "두보": [
+        { title: "등고 (두보)", meta: "杜甫 · 登高", h: "无边落木萧萧下，不尽长江滚滚来。", p: "wú biān luò mù xiāo xiāo xià, bú jìn cháng jiāng gǔn gǔn lái.", k: "우 비엔 루어 무 시아오 시아오 시아, 부 진 창 지앙 군 군 라이.", m: "끝없는 낙엽은 쓸쓸히 떨어지고, 다함없는 장강은 도도히 흘러오네." },
+        { title: "등고 · 만리비추 (두보)", meta: "杜甫 · 登高", h: "万里悲秋常作客，百年多病独登台。", p: "wàn lǐ bēi qiū cháng zuò kè, bǎi nián duō bìng dú dēng tái.", k: "완 리 베이 치우 창 쭤 커, 바이 니엔 두어 빙 두 덩 타이.", m: "만 리 밖 슬픈 가을에 늘 나그네 신세요, 한평생 병 많아 홀로 누대에 오르네." },
+        { title: "망악 (두보)", meta: "杜甫 · 望岳", h: "会当凌绝顶，一览众山小。", p: "huì dāng líng jué dǐng, yì lǎn zhòng shān xiǎo.", k: "후이 당 링 쥐에 딩, 이 란 종 샨 시아오.", m: "언젠가 가장 높은 정상에 올라, 뭇 산들이 작아 보이는 모습을 한눈에 보리라." },
+        { title: "춘야희우 (두보)", meta: "杜甫 · 春夜喜雨", h: "随风潜入夜，润物细无声。", p: "suí fēng qián rù yè, rùn wù xì wú shēng.", k: "수이 펑 치엔 루 예, 룬 우 시 우 셩.", m: "바람 따라 밤에 몰래 스며들어, 만물을 소리 없이 가늘게 적시네." },
+        { title: "강촌 (두보)", meta: "杜甫 · 春望", h: "烽火连三月，家书抵万金。", p: "fēng huǒ lián sān yuè, jiā shū dǐ wàn jīn.", k: "펑 후어 리엔 산 위에, 지아 슈 디 완 진.", m: "전쟁의 봉화는 석 달을 이어지고, 집에서 온 편지 한 통은 만금과 맞바꿀 만큼 귀하네." }
+      ],
+      "이백": [
+        { title: "장진주 · 황하 (이백)", meta: "李白 · 将进酒", h: "君不见黄河之水天上来，奔流到海不复回。", p: "jūn bú jiàn huáng hé zhī shuǐ tiān shàng lái, bēn liú dào hǎi bú fù huí.", k: "쥔 부 지엔 황 허 즈 슈이 티엔 샹 라이, 번 리우 다오 하이 부 푸 후이.", m: "그대는 보지 못했는가, 황하의 물이 하늘에서 내려와 바다로 흘러 다시 돌아오지 않음을." },
+        { title: "월하독작 (이백)", meta: "李白 · 月下独酌", h: "举杯邀明月，对影成三人。", p: "jǔ bēi yāo míng yuè, duì yǐng chéng sān rén.", k: "쥐 베이 야오 밍 위에, 두이 잉 청 산 런.", m: "술잔을 들어 밝은 달을 맞이하니, 내 그림자까지 합쳐 세 사람이 되네." },
+        { title: "촉도난 (이백)", meta: "李白 · 蜀道难", h: "蜀道之难，难于上青天！", p: "shǔ dào zhī nán, nán yú shàng qīng tiān!", k: "슈 다오 즈 난, 난 위 샹 칭 티엔!", m: "촉나라 가는 길의 험난함은 푸른 하늘 오르기보다 어렵구나!" },
+        { title: "독좌경정산 (이백)", meta: "李白 · 独坐敬亭山", h: "相看两不厌，只有敬亭山。", p: "xiāng kàn liǎng bù yàn, zhǐ yǒu jìng tíng shān.", k: "시앙 칸 리앙 부 옌, 즈 여우 징 팅 샨.", m: "서로 바라보아도 둘 다 싫증 나지 않는 것은, 오직 경정산뿐이구나." },
+        { title: "객중행 (이백)", meta: "李白 · 宣州谢朓楼饯别校书叔云", h: "抽刀断水水更流，举杯销愁愁更愁。", p: "chōu dāo duàn shuǐ shuǐ gèng liú, jǔ bēi xiāo chóu chóu gèng chóu.", k: "처우 다오 두안 슈이 슈이 껑 리우, 쥐 베이 시아오 처우 처우 껑 처우.", m: "칼을 뽑아 물을 베어도 물은 더욱 흐르고, 잔을 들어 시름을 달래도 시름은 더욱 깊어지네." }
+      ]
+    });
+
+    // 개별 교사가 추가한 공유 문장 저장소 (브라우저 localStorage + GAS 연동)
+    let sharedQuotesByTopic = {};
+    try {
+      sharedQuotesByTopic = JSON.parse(localStorage.getItem("sharedQuotesByTopic") || "{}");
+    } catch (e) { sharedQuotesByTopic = {}; }
+
+    let currentPoem = BASIC_POEMS[0];
+    let lastTranscript = "";
+    let lastAccuracy = 0;
+
+    // 중문 타자 측정 상태 변수
+    let typingTargetClean = "";
+    let typingStartTime = null;
+    let typingTimerId = null;
+    let typingCpm = 0;
+    let typingAcc = 0;
+    let typingElapsedSec = 0;
+
+    function cleanHanzi(str) {
+      return str.replace(/[\s\/，。？！,.?!、；：“”‘’（）()]/g, "");
+    }
+
+    function init() {
+      const tabs = document.getElementById("basicTabs");
+      tabs.innerHTML = "";
+      BASIC_POEMS.forEach((p, idx) => {
+        const btn = document.createElement("button");
+        btn.textContent = p.title;
+        if (idx === 0) btn.classList.add("active");
+        btn.onclick = () => {
+          document.querySelectorAll("#basicTabs button").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          renderPoem(p);
+        };
+        tabs.appendChild(btn);
+      });
+      renderPoem(BASIC_POEMS[0]);
+    }
+
+    function renderPoem(poem) {
+      currentPoem = poem;
+      document.getElementById("poemTitle").textContent = poem.title;
+      document.getElementById("poemMeta").textContent = poem.meta || "";
+      const list = document.getElementById("verseList");
+      list.innerHTML = "";
+      poem.lines.forEach(line => {
+        const div = document.createElement("div");
+        div.className = "verse-item";
+        div.innerHTML = `
+          <div class="hanzi">${line.h}</div>
+          <div class="pinyin">${line.p || ""}</div>
+          <div class="hangul-pron">${line.k ? "[" + line.k + "]" : ""}</div>
+          <div class="meaning">${line.m || ""}</div>
+        `;
+        list.appendChild(div);
+      });
+      applyToggleVisibility();
+      typingTargetClean = cleanHanzi(poem.lines.map(l => l.h).join(""));
+      resetTyping();
+    }
+
+    function getCombinedQuotes(topic) {
+      const orig = (ORIGINAL_TOPIC_QUOTES[topic] || []).map(q => ({ ...q, isOriginal: true }));
+      const shared = (sharedQuotesByTopic[topic] || []).map(q => ({ ...q, isOriginal: false }));
+      return [...orig, ...shared];
+    }
+
+    function populateQuotes() {
+      const topic = document.getElementById("topicSelect").value;
+      const sel = document.getElementById("quoteSelect");
+      sel.innerHTML = '<option value="">문장을 선택하세요</option>';
+      if (!topic) return;
+      const list = getCombinedQuotes(topic);
+      list.forEach((q, i) => {
+        const opt = document.createElement("option");
+        opt.value = i;
+        const badge = q.isOriginal ? "[원본]" : `[공유${q.teacher ? "·" + q.teacher : ""}]`;
+        opt.textContent = `${badge} ${q.title} - ${q.h}`;
+        sel.appendChild(opt);
+      });
+    }
+
+    function selectQuote() {
+      const topic = document.getElementById("topicSelect").value;
+      const idx = document.getElementById("quoteSelect").value;
+      if (!topic || idx === "") return;
+      const q = getCombinedQuotes(topic)[idx];
+      if (!q) return;
+      document.querySelectorAll("#basicTabs button").forEach(b => b.classList.remove("active"));
+      const metaLabel = q.isOriginal ? `${q.meta} · 🔒원본` : `${q.meta} · 🌐공유(${q.teacher || "교사"})`;
+      renderPoem({ title: q.title, meta: metaLabel, lines: [{ h: q.h, p: q.p, k: q.k, m: q.m }] });
+    }
+
+    async function addSharedQuote() {
+      const topic = document.getElementById("sqTopic").value;
+      const teacher = document.getElementById("sqAuthorTeacher").value.trim() || "익명교사";
+      const title = document.getElementById("sqTitle").value.trim();
+      const meta = document.getElementById("sqMeta").value.trim() || "교사 추가";
+      const h = document.getElementById("sqHanzi").value.trim();
+      const k = document.getElementById("sqHangul").value.trim();
+      const m = document.getElementById("sqMeaning").value.trim();
+
+      if (!title || !h) return alert("작품명/제목과 중국어 원문을 모두 입력해 주세요.");
+
+      let p = "";
+      try {
+        p = window.pinyinPro ? window.pinyinPro.pinyin(h.replace(/\//g, "")) : "";
+      } catch (e) { p = ""; }
+
+      const newQuote = { topic, title, meta, h, p, k, m, teacher };
+
+      if (!sharedQuotesByTopic[topic]) sharedQuotesByTopic[topic] = [];
+      sharedQuotesByTopic[topic].push(newQuote);
+      try {
+        localStorage.setItem("sharedQuotesByTopic", JSON.stringify(sharedQuotesByTopic));
+      } catch (e) {}
+
+      // GAS URL이 있으면 시트 '공유문장' 탭으로 전송하여 타교사와 상호 교류
+      const url = document.getElementById("gasUrl").value.trim();
+      if (url) {
+        try {
+          await fetch(url, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "addSharedQuote", ...newQuote })
+          });
+          alert("공유 문장이 등록되었으며 구글 시트 [공유문장] 탭에도 전송되었습니다!");
+        } catch (e) {
+          alert("내 브라우저에는 저장되었으나 시트 전송에 실패했습니다: " + e.message);
+        }
+      } else {
+        alert("내 브라우저에 공유 문장이 추가되었습니다. (구글 시트 URL 입력 시 타교사와 상호 교류됩니다.)");
+      }
+
+      document.getElementById("topicSelect").value = topic;
+      populateQuotes();
+      closeModal("shareQuoteModal");
+
+      document.getElementById("sqTitle").value = "";
+      document.getElementById("sqMeta").value = "";
+      document.getElementById("sqHanzi").value = "";
+      document.getElementById("sqHangul").value = "";
+      document.getElementById("sqMeaning").value = "";
+    }
+
+    async function loadSharedQuotes(showAlert = false) {
+      const url = document.getElementById("gasUrl").value.trim();
+      if (!url) {
+        if (showAlert) alert("상호 교류된 문장을 불러오려면 구글 시트 웹앱 URL을 먼저 입력해 주세요.");
+        return;
+      }
+      try {
+        const res = await fetch(`${url}?action=getSharedQuotes`);
+        const json = await res.json();
+        if (json.status === "ok" && Array.isArray(json.quotes)) {
+          const grouped = {};
+          json.quotes.forEach(q => {
+            if (!q.topic || !q.h) return;
+            if (!grouped[q.topic]) grouped[q.topic] = [];
+            grouped[q.topic].push(q);
+          });
+          sharedQuotesByTopic = grouped;
+          localStorage.setItem("sharedQuotesByTopic", JSON.stringify(sharedQuotesByTopic));
+          if (document.getElementById("topicSelect").value) populateQuotes();
+          if (showAlert) alert(`총 ${json.quotes.length}개의 교사 공유 문장을 불러왔습니다!`);
+        }
+      } catch (e) {
+        if (showAlert) alert("공유 문장을 불러오는 중 오류가 발생했습니다: " + e.message);
+      }
+    }
+
+    function resetTyping() {
+      if (typingTimerId) clearInterval(typingTimerId);
+      typingTimerId = null;
+      typingStartTime = null;
+      typingCpm = 0;
+      typingAcc = 0;
+      typingElapsedSec = 0;
+      document.getElementById("typingInput").value = "";
+      document.getElementById("typingTime").textContent = "0.0초";
+      document.getElementById("typingCpm").textContent = "0";
+      document.getElementById("typingAcc").textContent = "0%";
+      document.getElementById("typingProg").textContent = "0%";
+      renderTypingGuide("");
+    }
+
+    function renderTypingGuide(typedClean) {
+      const box = document.getElementById("typingTarget");
+      let html = "";
+      for (let i = 0; i < typingTargetClean.length; i++) {
+        const ch = typingTargetClean[i];
+        if (i < typedClean.length) {
+          if (typedClean[i] === ch) {
+            html += `<span class="char-correct">${ch}</span>`;
+          } else {
+            html += `<span class="char-wrong">${ch}</span>`;
+          }
+        } else {
+          html += `<span class="char-pending">${ch}</span>`;
+        }
+      }
+      box.innerHTML = html;
+    }
+
+    function handleTypingInput() {
+      const raw = document.getElementById("typingInput").value;
+      const typedClean = cleanHanzi(raw);
+
+      if (!typingStartTime && typedClean.length > 0) {
+        typingStartTime = Date.now();
+        typingTimerId = setInterval(() => {
+          updateTypingStats(cleanHanzi(document.getElementById("typingInput").value));
+        }, 100);
+      }
+
+      renderTypingGuide(typedClean);
+      updateTypingStats(typedClean);
+
+      if (typedClean.length >= typingTargetClean.length && typingTimerId) {
+        clearInterval(typingTimerId);
+        typingTimerId = null;
+      }
+    }
+
+    function updateTypingStats(typedClean) {
+      if (!typingStartTime) return;
+      typingElapsedSec = Math.max(0.1, (Date.now() - typingStartTime) / 1000);
+      document.getElementById("typingTime").textContent = typingElapsedSec.toFixed(1) + "초";
+
+      let correct = 0;
+      for (let i = 0; i < Math.min(typedClean.length, typingTargetClean.length); i++) {
+        if (typedClean[i] === typingTargetClean[i]) correct++;
+      }
+
+      typingAcc = typedClean.length ? Math.round((correct / typedClean.length) * 100) : 0;
+      typingCpm = Math.round((correct / typingElapsedSec) * 60);
+      const prog = typingTargetClean.length ? Math.min(100, Math.round((typedClean.length / typingTargetClean.length) * 100)) : 0;
+
+      document.getElementById("typingCpm").textContent = typingCpm;
+      document.getElementById("typingAcc").textContent = typingAcc + "%";
+      document.getElementById("typingProg").textContent = prog + "%";
+    }
+
+    function toggleLayer(cls) {
+      const map = { "pinyin": "togglePinyin", "hangul-pron": "toggleHangul", "meaning": "toggleMeaning" };
+      document.getElementById(map[cls]).classList.toggle("active");
+      applyToggleVisibility();
+    }
+
+    function applyToggleVisibility() {
+      const showP = document.getElementById("togglePinyin").classList.contains("active");
+      const showK = document.getElementById("toggleHangul").classList.contains("active");
+      const showM = document.getElementById("toggleMeaning").classList.contains("active");
+      document.querySelectorAll(".pinyin").forEach(el => el.classList.toggle("hidden", !showP));
+      document.querySelectorAll(".hangul-pron").forEach(el => el.classList.toggle("hidden", !showK));
+      document.querySelectorAll(".meaning").forEach(el => el.classList.toggle("hidden", !showM));
+    }
+
+    function speakAll(rate = 1.0) {
+      stopSpeech();
+      const text = currentPoem.lines.map(l => l.h.replace(/\//g, "")).join(" ");
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "zh-CN";
+      utter.rate = rate;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function speakKoreanPron() {
+      stopSpeech();
+      const kText = currentPoem.lines
+        .map(l => (l.k || "").replace(/[\[\]\/]/g, " "))
+        .filter(Boolean)
+        .join(" ");
+      if (!kText.trim()) {
+        alert("현재 문장에 등록된 우리말 발음이 없습니다.");
+        return;
+      }
+      const utter = new SpeechSynthesisUtterance(kText);
+      utter.lang = "ko-KR";
+      utter.rate = 0.95;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function stopSpeech() {
+      window.speechSynthesis.cancel();
+    }
+
+    let activeRecognition = null;
+    function startRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        alert("이 브라우저는 음성 인식을 지원하지 않습니다. Chrome 또는 Safari 최신 버전을 사용해 주세요.");
+        return;
+      }
+      const btn = document.getElementById("recordBtn");
+      if (activeRecognition) {
+        try { activeRecognition.stop(); } catch (e) {}
+        activeRecognition = null;
+        btn.textContent = "🎤 읽기 녹음·테스트 시작";
+        return;
+      }
+      const rec = new SpeechRecognition();
+      activeRecognition = rec;
+      rec.lang = "zh-CN";
+      rec.interimResults = false;
+      btn.textContent = "🎙 듣는 중... (다시 누르면 종료)";
+      try {
+        rec.start();
+      } catch (e) {
+        activeRecognition = null;
+        btn.textContent = "🎤 읽기 녹음·테스트 시작";
+        return;
+      }
+
+      rec.onresult = (e) => {
+        const transcript = e.results[0][0].transcript;
+        lastTranscript = transcript;
+        const target = cleanHanzi(currentPoem.lines.map(l => l.h).join(""));
+        const spoken = cleanHanzi(transcript);
+        lastAccuracy = calcSimilarity(target, spoken);
+        document.getElementById("transcriptText").textContent = transcript;
+        document.getElementById("accuracyBadge").textContent = lastAccuracy + "%";
+      };
+      rec.onend = () => {
+        activeRecognition = null;
+        btn.textContent = "🎤 읽기 녹음·테스트 시작";
+      };
+      rec.onerror = (e) => {
+        activeRecognition = null;
+        btn.textContent = "🎤 읽기 녹음·테스트 시작";
+        if (e.error === "aborted" || e.error === "no-speech") return;
+        if (e.error === "not-allowed") {
+          alert("마이크 권한이 차단되어 있습니다. 주소창 또는 팝업에서 [사이트에 있는 동안 허용]을 선택해 주세요.");
+          return;
+        }
+        alert("음성 인식 오류: " + e.error);
+      };
+    }
+
+    function calcSimilarity(a, b) {
+      if (!a.length) return 0;
+      let match = 0;
+      for (let i = 0; i < Math.min(a.length, b.length); i++) {
+        if (a[i] === b[i]) match++;
+      }
+      return Math.round((match / a.length) * 100);
+    }
+
+    function addCustomPoem() {
+      const title = document.getElementById("customTitle").value.trim() || "교사 추가 문장";
+      const author = document.getElementById("customAuthor").value.trim() || "직접 입력";
+      const rawH = document.getElementById("customHanzi").value.trim().split("\n").filter(Boolean);
+      const rawK = document.getElementById("customHangul").value.trim().split("\n");
+      const rawM = document.getElementById("customMeaning").value.trim().split("\n");
+      if (!rawH.length) return alert("중국어 원문을 입력해 주세요.");
+
+      const lines = rawH.map((h, i) => {
+        let autoP = "";
+        try {
+          autoP = window.pinyinPro ? window.pinyinPro.pinyin(h.replace(/\//g, "")) : "";
+        } catch (err) { autoP = ""; }
+        return { h, p: autoP, k: rawK[i] || "", m: rawM[i] || "" };
+      });
+      renderPoem({ title, meta: author, lines });
+      closeModal("customModal");
+    }
+
+    async function submitToSheet() {
+      const url = document.getElementById("gasUrl").value.trim();
+      if (!url) return alert("구글 시트 웹앱 URL을 먼저 입력해 주세요.");
+      const payload = {
+        className: document.getElementById("classInput").value.trim(),
+        studentId: document.getElementById("studentId").value.trim(),
+        studentName: document.getElementById("studentName").value.trim(),
+        title: currentPoem.title,
+        hanzi: currentPoem.lines.map(l => l.h.replace(/\//g, "")).join(" "),
+        transcript: lastTranscript,
+        accuracy: lastAccuracy,
+        typingCpm: typingCpm,
+        typingAcc: typingAcc,
+        typingTime: Number(typingElapsedSec.toFixed(1)),
+        memo: document.getElementById("memoInput").value.trim()
+      };
+      try {
+        await fetch(url, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        alert("낭독 및 타자 측정 결과가 제출되었습니다! 구글 시트에서 학급별 탭을 확인하세요.");
+      } catch (e) {
+        alert("제출 중 오류가 발생했습니다: " + e.message);
+      }
+    }
+
+    function openModal(id) { document.getElementById(id).classList.remove("hidden"); }
+    function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
+
+    init();
+  </script>
+</body>
+</html>
