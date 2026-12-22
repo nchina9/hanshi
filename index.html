@@ -539,7 +539,7 @@
 
     <!-- 기본 한시 5수 탭 + 주제별 명문장 100선 & 교사 상호교류 추가 -->
     <div class="card">
-      <label>기본 한시 · 명문 11선 선택 <span class="lock-badge">🔒 원작가(신윤기) 원본 보호 · 수정 불가</span></label>
+      <label>기본 한시 · 명문 12선 선택 <span class="lock-badge">🔒 원작가(신윤기) 원본 보호 · 수정 불가</span></label>
       <div class="tabs" id="basicTabs"></div>
 
       <div class="grid-2" style="margin-top: 12px;">
@@ -565,6 +565,10 @@
             <option value="논어">논어 명문장 (10선+)</option>
             <option value="삼국지">삼국지 명문장 (10선+)</option>
             <option value="사기">사기 명문장 (10선+)</option>
+            <option value="훈민정음">훈민정음 (중국어 번역)</option>
+            <option value="헐후어">상용 헐후어 100선 (歇后语)</option>
+            <option value="세계속담">세계속담모음 (중국어 · 영어)</option>
+            <option value="학습표어">학습 관련 표어 (学习标语)</option>
           </select>
         </div>
         <div>
@@ -611,6 +615,7 @@
           <button id="toggleMeaning" class="active" onclick="toggleLayer('meaning')">뜻</button>
           <button onclick="printCurrentPoemPDF()" title="현재 한시/문장만 PDF 인쇄">🖨️ PDF 인쇄</button>
           <button class="jade" onclick="openQRModal('current')" title="현재 한시/문장 학생용 QR 생성">📱 학생용 QR</button>
+          <button class="jade" id="recordBtnTop" onclick="startRecognition()">🎤 읽기 녹음</button>
         </div>
       </div>
 
@@ -746,6 +751,10 @@
             <option value="논어">논어</option>
             <option value="삼국지">삼국지</option>
             <option value="사기">사기</option>
+            <option value="훈민정음">훈민정음</option>
+            <option value="헐후어">헐후어</option>
+            <option value="세계속담">세계속담</option>
+            <option value="학습표어">학습표어</option>
           </select>
         </div>
         <div>
@@ -1023,6 +1032,21 @@ function doPost(e) {
           { h: "烽火 / 连三月，", p: "fēng huǒ / lián sān yuè,", k: "펑 후어 / 리엔 산 위에,", m: "전쟁의 봉화는 석 달을 이어지고," },
           { h: "家书 / 抵万金。", p: "jiā shū / dǐ wàn jīn.", k: "지아 슈 / 디 완 진.", m: "집에서 온 편지 한 통은 만금과 맞먹네." }
         ]
+      },
+      {
+        title: "训民正音 (훈민정음)",
+        meta: "世宗大王 (세종대왕) · 중국어 번역본 (훈민.pdf 반영)",
+        lines: [
+          { h: "我国的语言 / 跟中国文字 / 不一样。", p: "Wǒguó de yǔyán / gēn zhōngguó wénzì / bù yīyàng.", k: "워구어 더 위옌 / 건 종구어 원즈 / 부 이양.", m: "우리나라의 말은 중국의 문자와 다르다." },
+          { h: "因此，/ 写起来 / 很难沟通。", p: "Yīncǐ, / xiě qǐlái / hěn nán gōutōng.", k: "인츠, / 시에 치라이 / 헌 난 거우통.", m: "이런 이유로 쓰기에 서로 소통하기 어렵다." },
+          { h: "所以，/ 没有学问的百姓 / 有要说的话", p: "Suǒyǐ, / méiyǒu xuéwèn de bǎixìng / yǒu yào shuō de huà", k: "수어이, / 메이여우 쉬에원 더 바이싱 / 여우 야오 슈어 더 화", m: "그래서 학문이 없는 백성이 하고자 하는 말이 있어도" },
+          { h: "也不能 / 正确明白地 / 表达出来 / 自己的意思。", p: "yě bùnéng / zhèngquè míngbái de / biǎodá chūlái / zìjǐ de yìsi.", k: "예 부넝 / 정취에 밍바이 더 / 비아오다 추라이 / 즈지 더 이스.", m: "정확하고 명료하게 자기의 뜻을 표현해 낼 수 없다." },
+          { h: "这样的情况 / 很多。", p: "Zhèyàng de qíngkuàng / hěnduō.", k: "저양 더 칭쾅 / 헌두어.", m: "이러한 상황이 매우 많다." },
+          { h: "我对百姓 / 有这样的情况 / 深感同情，", p: "Wǒ duì bǎixìng / yǒu zhèyàng de qíngkuàng / shēn gǎn tóngqíng,", k: "워 두이 바이싱 / 여우 저양 더 칭쾅 / 션 간 통칭,", m: "나는 백성이 이런 상황에 놓인 것을 마음 깊이 동정하여," },
+          { h: "而制作 / 28个文字。", p: "ér zhìzuò / èrshíbā gè wénzì.", k: "얼 즈주어 / 얼스바 거 원즈.", m: "28개의 문자를 제작하였다." },
+          { h: "让每个人 / 容易学习，", p: "Ràng měi gèrén / róngyì xuéxí,", k: "랑 메이 거런 / 롱이 쉬에시,", m: "모든 사람으로 하여금 쉽게 익혀서," },
+          { h: "以便帮助 / 百姓的 / 沟通交流。", p: "yǐbiàn bāngzhù / bǎixìng de / gōutōng jiāoliú.", k: "이비엔 방주 / 바이싱 더 / 거우통 지아오리우.", m: "백성들의 소통과 교류를 돕고자 하노라." }
+        ]
       }
     ]);
 
@@ -1218,6 +1242,165 @@ function doPost(e) {
         { title: "사기 · 공자세가", meta: "司马迁 · 史记·孔子世家", h: "高山仰止，景行行止。", p: "gāo shān yǎng zhǐ, jǐng xíng xíng zhǐ.", k: "가오 샨 양 즈, 징 싱 싱 즈.", m: "높은 산을 우러러보고, 바른 큰 길을 따라 걸어가노라." },
         { title: "사기 · 고조본기", meta: "司马迁 · 史记·高祖本纪", h: "运筹策帷幄之中，决胜于千里之外。", p: "yùn chóu cè wéi wò zhī zhōng, jué shèng yú qiān lǐ zhī wài.", k: "윈 처우 처 웨이 워 즈 종, 쥐에 셩 위 치엔 리 즈 와이.", m: "장막 안에서 계책을 세워 천 리 밖에서 승부를 결정짓는다." },
         { title: "사기 · 자객열전", meta: "司马迁 · 史记·刺客列传", h: "士为知己者死，女为悦己者容。", p: "shì wéi zhī jǐ zhě sǐ, nǚ wéi yuè jǐ zhě róng.", k: "쓰 웨이 즈 지 져 쓰, 뉘 웨이 위에 지 져 롱.", m: "선비는 자기를 알아주는 이를 위해 죽고, 여인은 자기를 기뻐해 주는 이를 위해 꾸민다." }
+      ],
+      "훈민정음": [
+        { title: "훈민정음 전체 (중국어 번역)", meta: "世宗大王 · 训民正音 (훈민.pdf)", h: "我国的语言跟中国文字不一样。因此，写起来很难沟通。所以，没有学问的百姓有要说的话，也不能正确明白地表达出来自己的意思。这样的情况很多。我对百姓有这样的情况深感同情，而制作28个文字。让每个人容易学习，以便帮助百姓的沟通交流。", p: "Wǒguó de yǔyán gēn zhōngguó wénzì bù yīyàng. Yīncǐ, xiě qǐlái hěn nán gōutōng. Suǒyǐ, méiyǒu xuéwèn de bǎixìng yǒu yào shuō de huà, yě bùnéng zhèngquè míngbái de biǎodá chūlái zìjǐ de yìsi. Zhèyàng de qíngkuàng hěnduō. Wǒ duì bǎixìng yǒu zhèyàng de qíngkuàng shēn gǎn tóngqíng, ér zhìzuò èrshíbā gè wénzì. Ràng měi gèrén róngyì xuéxí, yǐbiàn bāngzhù bǎixìng de gōutōng jiāoliú.", k: "워구어 더 위옌 건 종구어 원즈 부 이양. 인츠, 시에 치라이 헌 난 거우통. 수어이, 메이여우 쉬에원 더 바이싱 여우 야오 슈어 더 화, 예 부넝 정취에 밍바이 더 비아오다 추라이 즈지 더 이스. 저양 더 칭쾅 헌두어. 워 두이 바이싱 여우 저양 더 칭쾅 션 간 통칭, 얼 즈주어 얼스바 거 원즈. 랑 메이 거런 롱이 쉬에시, 이비엔 방주 바이싱 더 거우통 지아오리우.", m: "우리나라의 말은 중국 문자와 달라 서로 소통하기 어렵다. 그래서 나는 28자를 새로 만들어 모든 사람이 쉽게 익혀 소통과 교류를 돕고자 한다." }
+      ],
+      "헐후어": [
+        { title: "헐후어 1. 外甥打灯笼", meta: "歇后语 · 상용 헐후어", h: "外甥打灯笼 — 照旧(舅)", p: "wài shēng dǎ dēng lóng — zhào jiù", k: "와이 셩 다 덩 롱 — 자오 지우", m: "조카가 등불을 들다 — 예전과 같다(照旧=照舅)" },
+        { title: "헐후어 2. 孔夫子搬家", meta: "歇后语 · 상용 헐후어", h: "孔夫子搬家 — 净是输(书)", p: "kǒng fū zǐ bān jiā — jìng shì shū", k: "콩 푸 즈 반 지아 — 징 스 슈", m: "공자님이 이사하다 — 맨날 지기만 한다(输=书)" },
+        { title: "헐후어 3. 小葱拌豆腐", meta: "歇后语 · 상용 헐후어", h: "小葱拌豆腐 — 一清二白", p: "xiǎo cōng bàn dòu fu — yī qīng èr bái", k: "시아오 총 반 더우 푸 — 이 칭 얼 바이", m: "쪽파와 두부 무침 — 매우 투명하고 결백하다" },
+        { title: "헐후어 4. 竹篮打水", meta: "歇后语 · 상용 헐후어", h: "竹篮打水 — 一场空", p: "zhú lán dǎ shuǐ — yī chǎng kōng", k: "주 란 다 슈이 — 이 창 콩", m: "대나무 바구니로 물 긷기 — 헛수고다" },
+        { title: "헐후어 5. 肉包子打狗", meta: "歇后语 · 상용 헐후어", h: "肉包子打狗 — 有去无回", p: "ròu bāo zi dǎ gǒu — yǒu qù wú huí", k: "러우 바오 즈 다 거우 — 여우 취 우 후이", m: "고기만두로 개를 치다 — 가기만 하고 돌아오지 않다" },
+        { title: "헐후어 6. 猫哭耗子", meta: "歇后语 · 상용 헐후어", h: "猫哭耗子 — 假慈悲", p: "māo kū hào zi — jiǎ cí bēi", k: "마오 쿠 하오 즈 — 지아 츠 베이", m: "고양이가 쥐를 위해 울다 — 거짓 자비" },
+        { title: "헐후어 7. 泥菩萨过河", meta: "歇后语 · 상용 헐후어", h: "泥菩萨过河 — 自身难保", p: "ní pú sà guò hé — zì shēn nán bǎo", k: "니 푸 사 구어 허 — 즈 션 난 바오", m: "진흙 보살이 강을 건너다 — 자기 몸도 지키기 어렵다" },
+        { title: "헐후어 8. 猪八戒照镜子", meta: "歇后语 · 상용 헐후어", h: "猪八戒照镜子 — 里外不是人", p: "zhū bā jiè zhào jìng zi — lǐ wài bú shì rén", k: "주 바 지에 자오 징 즈 — 리 와이 부 스 런", m: "저팔계가 거울을 보다 — 안팎으로 욕만 먹다" },
+        { title: "헐후어 9. 芝麻开花", meta: "歇后语 · 상용 헐후어", h: "芝麻开花 — 节节高", p: "zhī ma kāi huā — jié jié gāo", k: "즈 마 카이 화 — 지에 지에 가오", m: "깨꽃이 피다 — 마디마디 높아지다(점점 발전하다)" },
+        { title: "헐후어 10. 姜太公钓鱼", meta: "歇后语 · 상용 헐후어", h: "姜太公钓鱼 — 愿者上钩", p: "jiāng tài gōng diào yú — yuàn zhě shàng gōu", k: "지앙 타이 공 디아오 위 — 위엔 져 샹 거우", m: "강태공이 낚시하다 — 원하는 자가 제 발로 걸려들다" },
+        { title: "헐후어 11. 哑巴吃黄连", meta: "歇后语 · 상용 헐후어", h: "哑巴吃黄连 — 有苦说不出", p: "yǎ ba chī huáng lián — yǒu kǔ shuō bù chū", k: "야 바 츠 황 리엔 — 여우 쿠 슈어 부 추", m: "벙어리가 황련을 먹다 — 고통스러워도 말하지 못하다" },
+        { title: "헐후어 12. 飞机上挂暖瓶", meta: "歇后语 · 상용 헐후어", h: "飞机上挂暖瓶 — 高水平(瓶)", p: "fēi jī shàng guà nuǎn píng — gāo shuǐ píng", k: "페이 지 샹 구아 누안 핑 — 가오 슈이 핑", m: "비행기에 보온병을 달다 — 높은 수준(水平=水瓶)" },
+        { title: "헐후어 13. 老鼠过街", meta: "歇后语 · 상용 헐후어", h: "老鼠过街 — 人人喊打", p: "lǎo shǔ guò jiē — rén rén hǎn dǎ", k: "라오 슈 구어 지에 — 런 런 한 다", m: "쥐가 거리를 건너다 — 모두가 때리라고 외치다" },
+        { title: "헐후어 14. 电线杆子上绑鸡毛", meta: "歇后语 · 상용 헐후어", h: "电线杆子上绑鸡毛 — 好大的掸(胆)子", p: "diàn xiàn gān zi shàng bǎng jī máo — hǎo dà de dǎn zi", k: "디엔 시엔 간 즈 샹 방 지 마오 — 하오 다 더 단 즈", m: "전봇대에 닭털을 묶다 — 간이 크다(胆=掸)" },
+        { title: "헐후어 15. 周瑜打黄盖", meta: "歇后语 · 상용 헐후어", h: "周瑜打黄盖 — 一个愿打，一个愿挨", p: "zhōu yú dǎ huáng gài — yī gè yuàn dǎ, yī gè yuàn ái", k: "저우 위 다 황 가이 — 이 거 위엔 다, 이 거 위엔 아이", m: "주유가 황개를 때리다 — 한쪽은 때리고 싶고 한쪽은 맞고 싶다" },
+        { title: "헐후어 16. 黄鼠狼给鸡拜年", meta: "歇后语 · 상용 헐후어", h: "黄鼠狼给鸡拜年 — 没安好心", p: "huáng shǔ láng gěi jī bài nián — méi ān hǎo xīn", k: "황 슈 랑 게이 지 바이 니엔 — 메이 안 하오 신", m: "족제비가 닭에게 세배하다 — 좋은 마음을 품지 않다" },
+        { title: "헐후어 17. 瞎子点灯", meta: "歇后语 · 상용 헐후어", h: "瞎子点灯 — 白费蜡", p: "xiā zi diǎn dēng — bái fèi là", k: "시아 즈 디엔 덩 — 바이 페이 라", m: "장님이 등을 켜다 — 헛된 낭비다" },
+        { title: "헐후어 18. 和尚打伞", meta: "歇后语 · 상용 헐후어", h: "和尚打伞 — 无法(发)无天", p: "hé shang dǎ sǎn — wú fǎ wú tiān", k: "허 샹 다 산 — 우 파 우 티엔", m: "스님이 우산을 쓰다 — 무법천지다(发=法)" },
+        { title: "헐후어 19. 八仙过海", meta: "歇后语 · 상용 헐후어", h: "八仙过海 — 各显神通", p: "bā xiān guò hǎi — gè xiǎn shén tōng", k: "바 시엔 구어 하이 — 거 시엔 션 통", m: "팔선이 바다를 건너다 — 각자 재주를 뽐내다" },
+        { title: "헐후어 20. 王婆卖瓜", meta: "歇后语 · 상용 헐후어", h: "王婆卖瓜 — 自卖自夸", p: "wáng pó mài guā — zì mài zì kuā", k: "왕 포 마이 구아 — 즈 마이 즈 쿠아", m: "왕할멈이 수박을 팔다 — 자화자찬하다" },
+        { title: "헐후어 21. 刘备借荆州", meta: "歇后语 · 상용 헐후어", h: "刘备借荆州 — 有借无还", p: "liú bèi jiè jīng zhōu — yǒu jiè wú huán", k: "리우 베이 지에 징 저우 — 여우 지에 우 환", m: "유비가 형주를 빌리다 — 빌리기만 하고 돌려주지 않다" },
+        { title: "헐후어 22. 关公面前耍大刀", meta: "歇后语 · 상용 헐후어", h: "关公面前耍大刀 — 自不量力", p: "guān gōng miàn qián shuǎ dà dāo — zì bù liàng lì", k: "관 공 미엔 치엔 슈아 다 다오 — 즈 부 리앙 리", m: "관우 앞에서 큰 칼을 휘두르다 — 제 분수를 모르고 까불다" },
+        { title: "헐후어 23. 铁公鸡", meta: "歇后语 · 상용 헐후어", h: "铁公鸡 — 一毛不拔", p: "tiě gōng jī — yī máo bù bá", k: "티에 공 지 — 이 마오 부 바", m: "쇠 수탉 — 털끝 하나 뽑지 않다(지독한 구두쇠)" },
+        { title: "헐후어 24. 狗拿耗子", meta: "歇后语 · 상용 헐후어", h: "狗拿耗子 — 多管闲事", p: "gǒu ná hào zi — duō guǎn xián shì", k: "거우 나 하오 즈 — 두어 관 시엔 스", m: "개가 쥐를 잡다 — 남의 일에 괜히 참견하다" },
+        { title: "헐후어 25. 泥鳅掀浪", meta: "歇后语 · 상용 헐후어", h: "泥鳅掀浪 — 兴风作浪", p: "ní qiū xiān làng — xīng fēng zuò làng", k: "니 치우 시엔 랑 — 싱 펑 주오 랑", m: "미꾸라지가 물결을 일으키다 — 분란을 일으키다" },
+        { title: "헐후어 26. 兔子尾巴", meta: "歇后语 · 상용 헐후어", h: "兔子尾巴 — 长不了", p: "tù zi wěi ba — cháng bù liǎo", k: "투 즈 웨이 바 — 창 부 리아오", m: "토끼 꼬리 — 오래가지 못한다" },
+        { title: "헐후어 27. 隔着门缝看人", meta: "歇后语 · 상용 헐후어", h: "隔着门缝看人 — 把人看扁了", p: "gé zhe mén fèng kàn rén — bǎ rén kàn biǎn le", k: "거 저 먼 펑 칸 런 — 바 런 칸 비엔 러", m: "문틈으로 사람을 보다 — 사람을 낮잡아 보다" },
+        { title: "헐후어 28. 画蛇添足", meta: "歇后语 · 상용 헐후어", h: "画蛇添足 — 多此一举", p: "huà shé tiān zú — duō cǐ yī jǔ", k: "화 셔 티엔 주 — 두어 츠 이 쥐", m: "뱀을 그리고 발을 덧붙이다 — 쓸데없는 짓" },
+        { title: "헐후어 29. 水落石出", meta: "歇后语 · 상용 헐후어", h: "水落石出 — 真相大白", p: "shuǐ luò shí chū — zhēn xiàng dà bái", k: "슈이 루어 스 추 — 전 시앙 다 바이", m: "물이 빠지니 돌이 드러나다 — 진상이 밝혀지다" },
+        { title: "헐후어 30. 骑驴看唱本", meta: "歇后语 · 상용 헐후어", h: "骑驴看唱本 — 走着瞧", p: "qí lǘ kàn chàng běn — zǒu zhe qiáo", k: "치 뤼 칸 창 번 — 저우 저 치아오", m: "나귀를 타고 대본을 보다 — 두고 보자" },
+        { title: "헐후어 31. 冷水烫猪", meta: "歇后语 · 상용 헐후어", h: "冷水烫猪 — 没反应", p: "lěng shuǐ tàng zhū — méi fǎn yìng", k: "렁 슈이 탕 주 — 메이 판 잉", m: "찬물로 돼지를 데치다 — 아무 반응이 없다" },
+        { title: "헐후어 32. 老太太吃柿子", meta: "歇后语 · 상용 헐후어", h: "老太太吃柿子 — 挑软的捏", p: "lǎo tài tai chī shì zi — tiāo ruǎn de niē", k: "라오 타이 타이 츠 스 즈 — 티아오 루안 더 니에", m: "할머니가 감을 드시다 — 만만한 것만 골라 건드리다" },
+        { title: "헐후어 33. 热锅上的蚂蚁", meta: "歇后语 · 상용 헐후어", h: "热锅上的蚂蚁 — 团团转", p: "rè guō shàng de mǎ yǐ — tuán tuán zhuàn", k: "러 구어 샹 더 마 이 — 투안 투안 주안", m: "뜨거운 냄비 위의 개미 — 안절부절못하다" },
+        { title: "헐후어 34. 鸡蛋碰石头", meta: "歇后语 · 상용 헐후어", h: "鸡蛋碰石头 — 不自量力", p: "jī dàn pèng shí tou — bù zì liàng lì", k: "지 단 펑 스 터우 — 부 즈 리앙 리", m: "달걀로 바위를 치다 — 분수를 모르고 덤비다" },
+        { title: "헐후어 35. 丈二和尚", meta: "歇后语 · 상용 헐후어", h: "丈二和尚 — 摸不着头脑", p: "zhàng èr hé shang — mō bù zháo tóu nǎo", k: "장 얼 허 샹 — 모 부 자오 터우 나오", m: "키 큰 스님 — 영문을 알 수 없다" },
+        { title: "헐후어 36. 茶壶里煮饺子", meta: "歇后语 · 상용 헐후어", h: "茶壶里煮饺子 — 有口倒不出", p: "chá hú lǐ zhǔ jiǎo zi — yǒu kǒu dào bù chū", k: "차 후 리 주 지아오 즈 — 여우 커우 다오 부 추", m: "찻주전자에 만두를 삶다 — 속마음을 말로 꺼내지 못하다" },
+        { title: "헐후어 37. 大水冲了龙王庙", meta: "歇后语 · 상용 헐후어", h: "大水冲了龙王庙 — 一家人不认一家人", p: "dà shuǐ chōng le lóng wáng miào — yī jiā rén bù rèn yī jiā rén", k: "다 슈이 총 러 롱 왕 미아오 — 이 지아 런 부 런 이 지아 런", m: "홍수가 용왕묘를 쓸어가다 — 같은 편끼리 몰라보다" },
+        { title: "헐후어 38. 老虎屁股", meta: "歇后语 · 상용 헐후어", h: "老虎屁股 — 摸不得", p: "lǎo hǔ pì gu — mō bù dé", k: "라오 후 피 구 — 모 부 더", m: "호랑이 엉덩이 — 건드려서는 안 된다" },
+        { title: "헐후어 39. 十五个吊桶打水", meta: "歇后语 · 상용 헐후어", h: "十五个吊桶打水 — 七上八下", p: "shí wǔ gè diào tǒng dǎ shuǐ — qī shàng bā xià", k: "스 우 거 디아오 통 다 슈이 — 치 샹 바 시아", m: "열다섯 개 두레박으로 물 긷기 — 마음이 어수선하고 불안하다" },
+        { title: "헐후어 40. 飞机上吹喇叭", meta: "歇后语 · 상용 헐후어", h: "飞机上吹喇叭 — 响(想)得高", p: "fēi jī shàng chuī lǎ ba — xiǎng de gāo", k: "페이 지 샹 추이 라 바 — 시앙 더 가오", m: "비행기에서 나팔을 불다 — 뜻이 높다(响=想)" },
+        { title: "헐후어 41. 猪鼻子插大葱", meta: "歇后语 · 상용 헐후어", h: "猪鼻子插大葱 — 装象(像)", p: "zhū bí zi chā dà cōng — zhuāng xiàng", k: "주 비 즈 차 다 총 — 주앙 시앙", m: "돼지 코에 대파를 꽂다 — 코끼리 흉내를 내다(装像=装象)" },
+        { title: "헐후어 42. 狗咬吕洞宾", meta: "歇后语 · 상용 헐후어", h: "狗咬吕洞宾 — 不识好人心", p: "gǒu yǎo lǚ dòng bīn — bù shí hǎo rén xīn", k: "거우 야오 뤼 동 빈 — 부 스 하오 런 신", m: "개가 여동빈을 물다 — 좋은 마음을 몰라보다" },
+        { title: "헐후어 43. 瞎子摸象", meta: "歇后语 · 상용 헐후어", h: "瞎子摸象 — 各执一词", p: "xiā zi mō xiàng — gè zhí yī cí", k: "시아 즈 모 시앙 — 거 즈 이 츠", m: "장님이 코끼리를 만지다 — 부분만 보고 제각기 주장하다" },
+        { title: "헐후어 44. 隔墙有耳", meta: "歇后语 · 상용 헐후어", h: "隔墙有耳 — 小心说话", p: "gé qiáng yǒu ěr — xiǎo xīn shuō huà", k: "거 치앙 여우 얼 — 시아오 신 슈어 화", m: "담장 너머에 귀가 있다 — 말조심하라" },
+        { title: "헐후어 45. 过河拆桥", meta: "歇后语 · 상용 헐후어", h: "过河拆桥 — 忘恩负义", p: "guò hé chāi qiáo — wàng ēn fù yì", k: "구어 허 차이 치아오 — 왕 언 푸 이", m: "강을 건넌 뒤 다리를 허물다 — 배은망덕하다" },
+        { title: "헐후어 46. 打肿脸充胖子", meta: "歇后语 · 상용 헐후어", h: "打肿脸充胖子 — 死要面子", p: "dǎ zhǒng liǎn chōng pàng zi — sǐ yào miàn zi", k: "다 종 리엔 총 팡 즈 — 쓰 야오 미엔 즈", m: "얼굴을 때려 부은 채 뚱보 행세하다 — 허세를 부리다" },
+        { title: "헐후어 47. 千里送鹅毛", meta: "歇后语 · 상용 헐후어", h: "千里送鹅毛 — 礼轻情意重", p: "qiān lǐ sòng é máo — lǐ qīng qíng yì zhòng", k: "치엔 리 송 어 마오 — 리 칭 칭 이 종", m: "천 리 밖에서 거위 털을 보내다 — 선물은 가벼워도 정성은 무겁다" },
+        { title: "헐후어 48. 竹笋出土", meta: "歇后语 · 상용 헐후어", h: "竹笋出土 — 节节向上", p: "zhú sǔn chū tǔ — jié jié xiàng shàng", k: "주 순 추 투 — 지에 지에 시앙 샹", m: "죽순이 땅에서 솟다 — 점점 위로 발전하다" },
+        { title: "헐후어 49. 八月的石榴", meta: "歇后语 · 상용 헐후어", h: "八月的石榴 — 满肚子心眼", p: "bā yuè de shí liu — mǎn dù zi xīn yǎn", k: "바 위에 더 스 리우 — 만 두 즈 신 옌", m: "8월의 석류 — 뱃속에 잔꾀가 가득하다" },
+        { title: "헐후어 50. 半夜吃桃子", meta: "歇后语 · 상용 헐후어", h: "半夜吃桃子 — 专拣软的捏", p: "bàn yè chī táo zi — zhuān jiǎn ruǎn de niē", k: "반 예 츠 타오 즈 — 주안 지엔 루안 더 니에", m: "한밤중에 복숭아 먹기 — 약한 것만 골라 잡다" },
+        { title: "헐후어 51. 搬起石头打自己的脚", meta: "歇后语 · 상용 헐후어", h: "搬起石头打自己的脚 — 自食其果", p: "bān qǐ shí tou dǎ zì jǐ de jiǎo — zì shí qí guǒ", k: "반 치 스 터우 다 즈 지 더 지아오 — 즈 스 치 구어", m: "돌을 들어 제 발등을 찍다 — 자업자득이다" },
+        { title: "헐후어 52. 打破沙锅", meta: "歇后语 · 상용 헐후어", h: "打破沙锅 — 问(纹)到底", p: "dǎ pò shā guō — wèn dào dǐ", k: "다 포 샤 구어 — 원 다오 디", m: "질그릇을 깨다 — 끝까지 캐묻다(纹=问)" },
+        { title: "헐후어 53. 大海捞针", meta: "歇后语 · 상용 헐후어", h: "大海捞针 — 无处寻觅", p: "dà hǎi lāo zhēn — wú chù xún mì", k: "다 하이 라오 전 — 우 추 쉰 미", m: "바다에서 바늘 찾기 — 찾을 길이 없다" },
+        { title: "헐후어 54. 飞蛾扑火", meta: "歇后语 · 상용 헐후어", h: "飞蛾扑火 — 自取灭亡", p: "fēi é pū huǒ — zì qǔ miè wáng", k: "페이 어 푸 후어 — 즈 취 미에 왕", m: "불나방이 불에 뛰어들다 — 스스로 멸망을 자초하다" },
+        { title: "헐후어 55. 高射炮打蚊子", meta: "歇后语 · 상용 헐후어", h: "高射炮打蚊子 — 大材小用", p: "gāo shè pào dǎ wén zi — dà cái xiǎo yòng", k: "가오 셔 파오 다 원 즈 — 다 차이 시아오 용", m: "고사포로 모기 잡기 — 큰 재목을 하찮은 일에 쓰다" },
+        { title: "헐후어 56. 光棍打光棍", meta: "歇后语 · 상용 헐후어", h: "光棍打光棍 — 没完没了", p: "guāng gùn dǎ guāng gùn — méi wán méi liǎo", k: "구앙 군 다 구앙 군 — 메이 완 메이 리아오", m: "독신끼리 싸우다 — 끝이 없다" },
+        { title: "헐후어 57. 擀面杖吹火", meta: "歇后语 · 상용 헐후어", h: "擀面杖吹火 — 一窍不通", p: "gǎn miàn zhàng chuī huǒ — yī qiào bù tōng", k: "간 미엔 장 추이 후어 — 이 치아오 부 통", m: "밀대로 불을 불다 — 전혀 모른다(일窍부통)" },
+        { title: "헐후어 58. 狗眼看人低", meta: "歇后语 · 상용 헐후어", h: "狗眼看人低 — 瞧不起人", p: "gǒu yǎn kàn rén dī — qiáo bù qǐ rén", k: "거우 옌 칸 런 디 — 치아오 부 치 런", m: "개 눈으로 사람을 낮게 보다 — 사람을 업신여기다" },
+        { title: "헐후어 59. 狐狸的尾巴", meta: "歇后语 · 상용 헐후어", h: "狐狸的尾巴 — 藏不住", p: "hú li de wěi ba — cáng bù zhù", k: "후 리 더 웨이 바 — 창 부 주", m: "여우 꼬리 — 숨길 수 없다" },
+        { title: "헐후어 60. 画饼充饥", meta: "歇后语 · 상용 헐후어", h: "画饼充饥 — 空想无益", p: "huà bǐng chōng jī — kōng xiǎng wú yì", k: "화 빙 총 지 — 콩 시앙 우 이", m: "그림의 떡으로 허기 달래기 — 공상은 쓸모없다" },
+        { title: "헐후어 61. 猴子捞月", meta: "歇后语 · 상용 헐후어", h: "猴子捞月 — 一场空", p: "hóu zi lāo yuè — yī chǎng kōng", k: "허우 즈 라오 위에 — 이 창 콩", m: "원숭이가 달을 건지다 — 헛수고다" },
+        { title: "헐후어 62. 井底之蛙", meta: "歇后语 · 상용 헐후어", h: "井底之蛙 — 见识浅薄", p: "jǐng dǐ zhī wā — jiàn shí qiǎn bó", k: "징 디 즈 와 — 지엔 스 치엔 보", m: "우물 안 개구리 — 견식이 좁다" },
+        { title: "헐후어 63. 姜还是老的辣", meta: "歇后语 · 상용 헐후어", h: "姜还是老的辣 — 老练精明", p: "jiāng hái shì lǎo de là — lǎo liàn jīng míng", k: "지앙 하이 스 라오 더 라 — 라오 리엔 징 밍", m: "생강은 묵은 것이 맵다 — 연륜과 경험이 뛰어나다" },
+        { title: "헐후어 64. 开弓没有回头箭", meta: "歇后语 · 상용 헐후어", h: "开弓没有回头箭 — 势不可挡", p: "kāi gōng méi yǒu huí tóu jiàn — shì bù kě dǎng", k: "카이 공 메이 여우 후이 터우 지엔 — 스 부 커 당", m: "시위를 떠난 화살 — 돌이킬 수 없다" },
+        { title: "헐후어 65. 空棺材出丧", meta: "歇后语 · 상용 헐후어", h: "空棺材出丧 — 目(木)中无人", p: "kōng guān cai chū sàng — mù zhōng wú rén", k: "콩 관 차이 추 상 — 무 종 우 런", m: "빈 관을 들고 장례 치르다 — 안하무인(木=目)" },
+        { title: "헐후어 66. 癞蛤蟆想吃天鹅肉", meta: "歇后语 · 상용 헐후어", h: "癞蛤蟆想吃天鹅肉 — 异想天开", p: "lài há ma xiǎng chī tiān é ròu — yì xiǎng tiān kāi", k: "라이 하 마 시앙 츠 티엔 어 러우 — 이 시앙 티엔 카이", m: "두꺼비가 백조 고기 먹기를 바라다 — 터무니없는 망상" },
+        { title: "헐후어 67. 老鼠掉进米缸里", meta: "歇后语 · 상용 헐후어", h: "老鼠掉进米缸里 — 因祸得福", p: "lǎo shǔ diào jìn mǐ gāng lǐ — yīn huò dé fú", k: "라오 슈 디아오 진 미 강 리 — 인 후어 더 푸", m: "쥐가 쌀독에 빠지다 — 전화위복" },
+        { title: "헐후어 68. 老虎嘴里拔牙", meta: "歇后语 · 상용 헐후어", h: "老虎嘴里拔牙 — 自找苦吃", p: "lǎo hǔ zuǐ lǐ bá yá — zì zhǎo kǔ chī", k: "라오 후 주이 리 바 야 — 즈 자오 쿠 츠", m: "호랑이 입에서 이빨 뽑기 — 스스로 고생을 사다" },
+        { title: "헐후어 69. 冷水泡茶", meta: "歇后语 · 상용 헐후어", h: "冷水泡茶 — 慢慢浓", p: "lěng shuǐ pào chá — màn màn nóng", k: "렁 슈이 파오 차 — 만 만 농", m: "찬물에 차를 우리다 — 서서히 깊어진다" },
+        { title: "헐후어 70. 马尾穿豆腐", meta: "歇后语 · 상용 헐후어", h: "马尾穿豆腐 — 提不起来", p: "mǎ wěi chuān dòu fu — tí bù qǐ lái", k: "마 웨이 추안 더우 푸 — 티 부 치 라이", m: "말총으로 두부를 꿰다 — 들어 올릴 수 없다(말도 꺼내기 어렵다)" },
+        { title: "헐후어 71. 蚂蚁搬泰山", meta: "歇后语 · 상용 헐후어", h: "蚂蚁搬泰山 — 志在必得", p: "mǎ yǐ bān tài shān — zhì zài bì dé", k: "마 이 반 타이 샨 — 즈 자이 비 더", m: "개미가 태산을 옮기다 — 꾸준히 해내려는 뜻" },
+        { title: "헐후어 72. 猫捉老鼠", meta: "歇后语 · 상용 헐후어", h: "猫捉老鼠 — 天经地义", p: "māo zhuō lǎo shǔ — tiān jīng dì yì", k: "마오 주오 라오 슈 — 티엔 징 디 이", m: "고양이가 쥐를 잡다 — 당연한 이치" },
+        { title: "헐후어 73. 门缝里看人", meta: "歇后语 · 상용 헐후어", h: "门缝里看人 — 小看人", p: "mén fèng lǐ kàn rén — xiǎo kàn rén", k: "먼 펑 리 칸 런 — 시아오 칸 런", m: "문틈으로 사람을 보다 — 얕보다" },
+        { title: "헐후어 74. 棉花店失火", meta: "歇后语 · 상용 헐후어", h: "棉花店失火 — 免谈(棉弹)", p: "mián hua diàn shī huǒ — miǎn tán", k: "미엔 화 디엔 스 후어 — 미엔 탄", m: "솜가게에 불이 나다 — 말도 마라(棉弹=免谈)" },
+        { title: "헐후어 75. 南天门上挂牌", meta: "歇后语 · 상용 헐후어", h: "南天门上挂牌 — 高高在上", p: "nán tiān mén shàng guà pái — gāo gāo zài shàng", k: "난 티엔 먼 샹 구아 파이 — 가오 가오 자이 샹", m: "남천문에 간판을 걸다 — 높이 군림하다" },
+        { title: "헐후어 76. 牛角尖里钻", meta: "歇后语 · 상용 헐후어", h: "牛角尖里钻 — 越钻越窄", p: "niú jiǎo jiān lǐ zuān — yuè zuān yuè zhǎi", k: "니우 지아오 지엔 리 주안 — 위에 주안 위에 자이", m: "소뿔 속으로 파고들다 — 갈수록 좁아지다" },
+        { title: "헐후어 77. 牛皮吹破了", meta: "歇后语 · 상용 헐후어", h: "牛皮吹破了 — 无法收拾", p: "niú pí chuī pò le — wú fǎ shōu shi", k: "니우 피 추이 포 러 — 우 파 서우 스", m: "허풍이 들통나다 — 수습할 수 없다" },
+        { title: "헐후어 78. 胖子吃汤圆", meta: "歇后语 · 상용 헐후어", h: "胖子吃汤圆 — 心中有数", p: "pàng zi chī tāng yuán — xīn zhōng yǒu shù", k: "팡 즈 츠 탕 위엔 — 신 종 여우 슈", m: "뚱보가 탕위안을 먹다 — 속으로 다 알고 있다" },
+        { title: "헐후어 79. 泼出去的水", meta: "歇后语 · 상용 헐후어", h: "泼出去的水 — 收不回来", p: "pō chū qù de shuǐ — shōu bù huí lái", k: "포 추 취 더 슈이 — 서우 부 후이 라이", m: "엎질러진 물 — 주워 담을 수 없다" },
+        { title: "헐후어 80. 墙头草", meta: "歇后语 · 상용 헐후어", h: "墙头草 — 随风倒", p: "qiáng tóu cǎo — suí fēng dǎo", k: "치앙 터우 차오 — 수이 펑 다오", m: "담장 위의 풀 — 바람 부는 대로 쏠리다" },
+        { title: "헐후어 81. 热心肠", meta: "歇后语 · 상용 헐후어", h: "热心肠 — 帮到底", p: "rè xīn cháng — bāng dào dǐ", k: "러 신 창 — 방 다오 디", m: "따뜻한 마음씨 — 끝까지 돕다" },
+        { title: "헐후어 82. 三个臭皮匠", meta: "歇后语 · 상용 헐후어", h: "三个臭皮匠 — 顶个诸葛亮", p: "sān gè chòu pí jiàng — dǐng gè zhū gě liàng", k: "산 거 처우 피 지앙 — 딩 거 주 거 리앙", m: "세 명의 못난 가죽장인 — 제갈량 한 명과 맞먹는다" },
+        { title: "헐후어 83. 山中无老虎", meta: "歇后语 · 상용 헐후어", h: "山中无老虎 — 猴子称大王", p: "shān zhōng wú lǎo hǔ — hóu zi chēng dà wáng", k: "샨 종 우 라오 후 — 허우 즈 청 다 왕", m: "산에 호랑이가 없다 — 원숭이가 왕 노릇 하다" },
+        { title: "헐후어 84. 上鞋不用锥子", meta: "歇后语 · 상용 헐후어", h: "上鞋不用锥子 — 针(真)好", p: "shàng xié bù yòng zhuī zi — zhēn hǎo", k: "샹 시에 부 용 주이 즈 — 전 하오", m: "신발 꿰매는 데 송곳이 필요 없다 — 정말 좋다(针=真)" },
+        { title: "헐후어 85. 顺水推舟", meta: "歇后语 · 상용 헐후어", h: "顺水推舟 — 就势办理", p: "shùn shuǐ tuī zhōu — jiù shì bàn lǐ", k: "순 슈이 투이 저우 — 지우 스 반 리", m: "물결 따라 배를 밀다 — 형세에 맞춰 처리하다" },
+        { title: "헐후어 86. 司马昭之心", meta: "歇后语 · 상용 헐후어", h: "司马昭之心 — 路人皆知", p: "sī mǎ zhāo zhī xīn — lù rén jiē zhī", k: "쓰 마 자오 즈 신 — 루 런 지에 즈", m: "사마소의 속셈 — 길 가는 사람도 다 안다" },
+        { title: "헐후어 87. 糖醋排骨", meta: "歇后语 · 상용 헐후어", h: "糖醋排骨 — 又酸又甜", p: "táng cù pái gǔ — yòu suān yòu tián", k: "탕 추 파이 구 — 여우 수안 여우 티엔", m: "탕수육 — 새콤달콤하다" },
+        { title: "헐후어 88. 剃头挑子", meta: "歇后语 · 상용 헐후어", h: "剃头挑子 — 一头热", p: "tì tóu tiāo zi — yī tóu rè", k: "티 터우 티아오 즈 — 이 터우 러", m: "이발사의 지게 — 한쪽만 달아오르다(짝사랑)" },
+        { title: "헐후어 89. 头上长疮脚底流脓", meta: "歇后语 · 상용 헐후어", h: "头上长疮脚底流脓 — 坏透了", p: "tóu shàng zhǎng chuāng jiǎo dǐ liú nóng — huài tòu le", k: "터우 샹 장 추앙 지아오 디 리우 농 — 화이 터우 러", m: "머리엔 부스럼 발바닥엔 고름 — 속속들이 썩었다" },
+        { title: "헐후어 90. 兔死狐悲", meta: "歇后语 · 상용 헐후어", h: "兔死狐悲 — 物伤其类", p: "tù sǐ hú bēi — wù shāng qí lèi", k: "투 쓰 후 베이 — 우 샹 치 레이", m: "토끼가 죽자 여우가 슬퍼하다 — 같은 처지를 동정하다" },
+        { title: "헐후어 91. 万事俱备", meta: "歇后语 · 상용 헐후어", h: "万事俱备 — 只欠东风", p: "wàn shì jù bèi — zhǐ qiàn dōng fēng", k: "완 스 쥐 베이 — 즈 치엔 동 펑", m: "만사가 다 준비되었다 — 오직 동풍만 부족하다" },
+        { title: "헐후어 92. 乌龟爬楼梯", meta: "歇后语 · 상용 헐후어", h: "乌龟爬楼梯 — 步步高升", p: "wū guī pá lóu tī — bù bù gāo shēng", k: "우 구이 파 러우 티 — 부 부 가오 셩", m: "거북이가 계단을 오르다 — 한 걸음씩 꾸준히 올라가다" },
+        { title: "헐후어 93. 歪嘴和尚", meta: "歇后语 · 상용 헐후어", h: "歪嘴和尚 — 念歪经", p: "wāi zuǐ hé shang — niàn wāi jīng", k: "와이 주이 허 샹 — 니엔 와이 징", m: "입 삐뚤어진 스님 — 경전을 삐뚤게 읽다" },
+        { title: "헐후어 94. 夏天的雷阵雨", meta: "歇后语 · 상용 헐후어", h: "夏天的雷阵雨 — 说来就来", p: "xià tiān de léi zhèn yǔ — shuō lái jiù lái", k: "시아 티엔 더 레이 전 위 — 슈어 라이 지우 라이", m: "여름날 소나기 — 금방 몰려오다" },
+        { title: "헐후어 95. 小和尚念经", meta: "歇后语 · 상용 헐후어", h: "小和尚念经 — 有口无心", p: "xiǎo hé shang niàn jīng — yǒu kǒu wú xīn", k: "시아오 허 샹 니엔 징 — 여우 커우 우 신", m: "어린 스님이 불경을 외다 — 입만 움직이고 마음은 없다" },
+        { title: "헐후어 96. 新官上任", meta: "歇后语 · 상용 헐후어", h: "新官上任 — 三把火", p: "xīn guān shàng rèn — sān bǎ huǒ", k: "신 관 샹 런 — 산 바 후어", m: "새 관리 부임 — 초기에 기세 좋게 일을 밀어붙이다" },
+        { title: "헐후어 97. 胸口挂钥匙", meta: "歇后语 · 상용 헐후어", h: "胸口挂钥匙 — 开心", p: "xiōng kǒu guà yào shi — kāi xīn", k: "시옹 커우 구아 야오 스 — 카이 신", m: "가슴에 열쇠를 걸다 — 마음이 즐겁다" },
+        { title: "헐후어 98. 雪中送炭", meta: "歇后语 · 상용 헐후어", h: "雪中送炭 — 急人所难", p: "xuě zhōng sòng tàn — jí rén suǒ nán", k: "쉬에 종 송 탄 — 지 런 숴 난", m: "눈 속에 숯을 보내다 — 어려울 때 꼭 필요한 도움을 주다" },
+        { title: "헐후어 99. 阎王爷贴告示", meta: "歇后语 · 상용 헐후어", h: "阎王爷贴告示 — 鬼话连篇", p: "yán wáng yé tiē gào shì — guǐ huà lián piān", k: "옌 왕 예 티에 가오 스 — 구이 화 리엔 피엔", m: "염라대왕이 방을 붙이다 — 거짓말투성이다" },
+        { title: "헐후어 100. 一碗水端平", meta: "歇后语 · 상용 헐후어", h: "一碗水端平 — 公平公正", p: "yī wǎn shuǐ duān píng — gōng píng gōng zhèng", k: "이 완 슈이 두안 핑 — 공 핑 공 정", m: "물 한 그릇을 수평으로 들다 — 공평하고 공정하다" }
+      ],
+      "세계속담": [
+        { title: "속담 · 가는 말이 고와야 오는 말이 곱다", meta: "세계속담모음 (한·중·영)", h: "你对别人好，别人也会对你好。", p: "Nǐ duì biérén hǎo, biérén yě huì duì nǐ hǎo.", k: "니 두이 비에런 하오, 비에런 예 후이 두이 니 하오.", m: "가는 말이 고와야 오는 말이 곱다 / EN: Speak kindly to others, and they will speak kindly to you." },
+        { title: "속담 · 계란으로 바위 치기", meta: "세계속담모음 (한·중·영)", h: "以卵击石，不自量力。", p: "Yǐ luǎn jī shí, bù zì liàng lì.", k: "이 루안 지 스, 부 즈 리앙 리.", m: "계란으로 바위 치기 / EN: Like throwing an egg against a rock." },
+        { title: "속담 · 구슬이 서 말이라도 꿰어야 보배", meta: "세계속담모음 (한·중·영)", h: "再好的珍珠，穿起来才是宝贝。", p: "Zài hǎo de zhēnzhū, chuān qǐlái cái shì bǎobèi.", k: "자이 하오 더 전주, 추안 치라이 차이 스 바오베이.", m: "구슬이 서 말이라도 꿰어야 보배 / EN: Even three bushels of pearls are worthless until strung." },
+        { title: "속담 · 낮말은 새가 듣고 밤말은 쥐가 듣는다", meta: "세계속담모음 (한·중·영)", h: "隔墙有耳，说话要小心。", p: "Gé qiáng yǒu ěr, shuōhuà yào xiǎoxīn.", k: "거 치앙 여우 얼, 슈어화 야오 시아오신.", m: "낮말은 새가 듣고 밤말은 쥐가 듣는다 / EN: Walls have ears; be careful what you say." },
+        { title: "속담 · 돌다리도 두드려 보고 건너라", meta: "세계속담모음 (한·중·영)", h: "三思而后行。", p: "Sān sī ér hòu xíng.", k: "산 쓰 얼 허우 싱.", m: "돌다리도 두드려 보고 건너라 / EN: Look before you leap." },
+        { title: "속담 · 등잔 밑이 어둡다", meta: "세계속담모음 (한·중·영)", h: "灯台不照自己。", p: "Dēngtái bù zhào zìjǐ.", k: "덩타이 부 자오 즈지.", m: "등잔 밑이 어둡다 / EN: It is darkest right under the lamp." },
+        { title: "속담 · 바늘 도둑이 소 도둑 된다", meta: "세계속담모음 (한·중·영)", h: "小时偷针，大时偷金。", p: "Xiǎo shí tōu zhēn, dà shí tōu jīn.", k: "시아오 스 터우 전, 다 스 터우 진.", m: "바늘 도둑이 소 도둑 된다 / EN: He who steals a needle today will steal an ox tomorrow." },
+        { title: "속담 · 발 없는 말이 천 리 간다", meta: "세계속담모음 (한·중·영)", h: "好事不出门，坏事传千里。", p: "Hǎoshì bù chūmén, huàishì chuán qiānlǐ.", k: "하오스 부 추먼, 화이스 추안 치엔리.", m: "발 없는 말이 천 리 간다 / EN: Bad news travels fast." },
+        { title: "속담 · 사공이 많으면 배가 산으로 간다", meta: "세계속담모음 (한·중·영)", h: "人多嘴杂，误事。", p: "Rén duō zuǐ zá, wù shì.", k: "런 두어 주이 자, 우 스.", m: "사공이 많으면 배가 산으로 간다 / EN: Too many cooks spoil the broth." },
+        { title: "속담 · 서당 개 삼 년이면 풍월을 읊는다", meta: "세계속담모음 (한·중·영)", h: "近朱者赤，近墨者黑。", p: "Jìn zhū zhě chì, jìn mò zhě hēi.", k: "진 주 져 츠, 진 모 져 헤이.", m: "서당 개 삼 년이면 풍월을 읊는다 / EN: Practice and environment teach even the untrained." },
+        { title: "속담 · 소 잃고 외양간 고친다", meta: "세계속담모음 (한·중·영)", h: "亡羊补牢。", p: "Wáng yáng bǔ láo.", k: "왕 양 부 라오.", m: "소 잃고 외양간 고친다 / EN: Lock the stable door after the horse has bolted." },
+        { title: "속담 · 열 번 찍어 안 넘어가는 나무 없다", meta: "세계속담모음 (한·중·영)", h: "水滴石穿，功到自然成。", p: "Shuǐ dī shí chuān, gōng dào zìrán chéng.", k: "슈이 디 스 추안, 공 다오 즈란 청.", m: "열 번 찍어 안 넘어가는 나무 없다 / EN: Little strokes fell great oaks." },
+        { title: "속담 · 옷이 날개다", meta: "세계속담모음 (한·중·영)", h: "人靠衣装，马靠鞍。", p: "Rén kào yīzhuāng, mǎ kào ān.", k: "런 카오 이주앙, 마 카오 안.", m: "옷이 날개다 / EN: Fine feathers make fine birds." },
+        { title: "속담 · 원수는 외나무다리에서 만난다", meta: "세계속담모음 (한·중·영)", h: "冤家路窄。", p: "Yuānjiā lù zhǎi.", k: "위엔지아 루 자이.", m: "원수는 외나무다리에서 만난다 / EN: Enemies always meet on a narrow bridge." },
+        { title: "속담 · 자라 보고 놀란 가슴 솥뚜껑 보고 놀란다", meta: "세계속담모음 (한·중·영)", h: "一朝被蛇咬，十年怕井绳。", p: "Yī zhāo bèi shé yǎo, shí nián pà jǐngshéng.", k: "이 자오 베이 셔 야오, 스 니엔 파 징셩.", m: "자라 보고 놀란 가슴 솥뚜껑 보고 놀란다 / EN: Once bitten, twice shy." },
+        { title: "속담 · 쥐구멍에도 볕 들 날 있다", meta: "세계속담모음 (한·중·영)", h: "三十年河东，三十年河西。", p: "Sānshí nián hédōng, sānshí nián héxī.", k: "산스 니엔 허동, 산스 니엔 허시.", m: "쥐구멍에도 볕 들 날 있다 / EN: Every dog has his day." },
+        { title: "속담 · 천 리 길도 한 걸음부터", meta: "세계속담모음 (한·중·영)", h: "千里之行，始于足下。", p: "Qiānlǐ zhī xíng, shǐ yú zúxià.", k: "치엔리 즈 싱, 스 위 주시아.", m: "천 리 길도 한 걸음부터 / EN: A journey of a thousand miles begins with a single step." },
+        { title: "속담 · 콩 심은 데 콩 나고 팥 심은 데 팥 난다", meta: "세계속담모음 (한·중·영)", h: "种瓜得瓜，种豆得豆。", p: "Zhòng guā dé guā, zhòng dòu dé dòu.", k: "종 구아 더 구아, 종 더우 더 더우.", m: "콩 심은 데 콩 나고 팥 심은 데 팥 난다 / EN: You reap what you sow." },
+        { title: "속담 · 티끌 모아 태산", meta: "세계속담모음 (한·중·영)", h: "聚沙成塔，集腋成裘。", p: "Jù shā chéng tǎ, jí yè chéng qiú.", k: "쥐 샤 청 타, 지 예 청 치우.", m: "티끌 모아 태산 / EN: Many a little makes a mickle." },
+        { title: "속담 · 호랑이 없는 곳에서 여우가 왕 노릇 한다", meta: "세계속담모음 (한·중·영)", h: "山中无老虎，猴子称大王。", p: "Shānzhōng wú lǎohǔ, hóuzi chēng dàwáng.", k: "샨종 우 라오후, 허우즈 청 다왕.", m: "호랑이 없는 곳에서 여우가 왕 노릇 한다 / EN: When the cat's away, the mice will play." },
+        { title: "속담 · 어려울 때 친구가 진정한 친구이다", meta: "세계속담모음 (한·중·영)", h: "患难见真情。", p: "Huànnàn jiàn zhēnqíng.", k: "환난 지엔 전칭.", m: "어려울 때 친구가 진정한 친구이다 / EN: A friend in need is a friend indeed." },
+        { title: "속담 · 백문이 불여일견", meta: "세계속담모음 (한·중·영)", h: "百闻不如一见。", p: "Bǎiwén bùrú yījiàn.", k: "바이원 부루 이지엔.", m: "백문이 불여일견 / EN: Seeing is believing. A picture is worth a thousand words." },
+        { title: "속담 · 말보다는 행동이 중요하다", meta: "세계속담모음 (한·중·영)", h: "行动胜于空谈。", p: "Xíngdòng shèng yú kōngtán.", k: "싱동 셩 위 콩탄.", m: "말보다는 행동이 중요하다 / EN: Actions speak louder than words." },
+        { title: "속담 · 로마는 하루아침에 이루어지지 않았다", meta: "세계속담모음 (한·중·영)", h: "罗马不是一天建成的。", p: "Luómǎ bùshì yītiān jiànchéng de.", k: "루어마 부스 이티엔 지엔청 더.", m: "로마는 하루아침에 이루어지지 않았다 / EN: Rome was not built in a day." },
+        { title: "속담 · 연습이 완벽을 만든다", meta: "세계속담모음 (한·중·영)", h: "熟能生巧。", p: "Shú néng shēng qiǎo.", k: "슈 넝 셩 치아오.", m: "연습이 완벽을 만든다 / EN: Practice makes perfect." },
+        { title: "속담 · 고통 없이는 얻는 것도 없다", meta: "세계속담모음 (한·중·영)", h: "不劳则无获。", p: "Bù láo zé wú huò.", k: "부 라오 저 우 후어.", m: "고통 없이는 얻는 것도 없다 / EN: No pains, no gains." },
+        { title: "속담 · 시작이 반이다", meta: "세계속담모음 (한·중·영)", h: "良好的开端是成功的一半。", p: "Liánghǎo de kāiduān shì chénggōng de yībàn.", k: "리앙하오 더 카이두안 스 청공 더 이반.", m: "시작이 반이다 / EN: Well begun is half done." },
+        { title: "속담 · 시간은 화살과 같다", meta: "세계속담모음 (한·중·영)", h: "光阴似箭。", p: "Guāngyīn sì jiàn.", k: "구앙인 쓰 지엔.", m: "시간은 화살과 같다 / EN: Time flies like an arrow." },
+        { title: "속담 · 하늘은 스스로 돕는 자를 돕는다", meta: "세계속담모음 (한·중·영)", h: "天助自助者。", p: "Tiān zhù zìzhù zhě.", k: "티엔 주 즈주 져.", m: "하늘은 스스로 돕는 자를 돕는다 / EN: Heaven helps those who help themselves." },
+        { title: "속담 · 쇠가 뜨거울 때 쳐라", meta: "세계속담모음 (한·중·영)", h: "趁热打铁。", p: "Chèn rè dǎ tiě.", k: "천 러 다 티에.", m: "쇠가 뜨거울 때 쳐라 / EN: Strike while the iron is hot." }
+      ],
+      "학습표어": [
+        { title: "학습표어 1", meta: "학습 관련 표어 (학습 관련 표어들.pdf)", h: "细节决定成败，态度决定一切。", p: "Xìjié juédìng chéngbài, tàidù juédìng yīqiè.", k: "시지에 주에딩 청바이, 타이두 주에딩 이치에.", m: "디테일이 성패를 결정하고, 태도가 모든 것을 결정한다." },
+        { title: "학습표어 2", meta: "학습 관련 표어 (학습 관련 표어들.pdf)", h: "小事成就大事，细节成就完美。", p: "Xiǎoshì chéngjiù dàshì, xìjié chéngjiù wánměi.", k: "시아오스 청지우 다스, 시지에 청지우 완메이.", m: "작은 일이 큰 일을 이루고, 디테일이 완벽함을 만든다." },
+        { title: "학습표어 3", meta: "학습 관련 표어 (학습 관련 표어들.pdf)", h: "习惯决定成绩，细节决定命运。", p: "Xíguàn juédìng chéngjì, xìjié juédìng mìngyùn.", k: "시관 주에딩 청지, 시지에 주에딩 밍윈.", m: "습관이 성적을 결정하고, 디테일이 운명을 결정한다." },
+        { title: "학습표어 4", meta: "학습 관련 표어 (학습 관련 표어들.pdf)", h: "绳锯木断，水滴石穿。", p: "Shéng jù mù duàn, shuǐ dī shí chuān.", k: "셩 쥐 무 두안, 슈이 디 스 추안.", m: "노끈도 나무를 자르고, 물방울도 돌을 뚫는다." },
+        { title: "학습표어 5", meta: "학습 관련 표어 (학습 관련 표어들.pdf)", h: "不积小流无以成江海，不积跬步无以至千里。", p: "Bù jī xiǎoliú wú yǐ chéng jiānghǎi, bù jī kuǐbù wú yǐ zhì qiānlǐ.", k: "부 지 시아오리우 우 이 청 지앙하이, 부 지 쿠이부 우 이 즈 치엔리.", m: "작은 물줄기를 모으지 않으면 바다를 이룰 수 없고, 반걸음을 쌓지 않으면 천 리에 이를 수 없다." },
+        { title: "학습표어 6", meta: "학습 관련 표어 (학습 관련 표어들.pdf)", h: "态度决定一切，习惯成就未来。", p: "Tàidù juédìng yīqiè, xíguàn chéngjiù wèilái.", k: "타이두 주에딩 이치에, 시관 청지우 웨이라이.", m: "태도가 모든 것을 결정하고, 습관이 미래를 만든다." },
+        { title: "학습표어 7", meta: "학습 관련 표어 (학습 관련 표어들.pdf)", h: "好方法事半功倍，好习惯受益终身。", p: "Hǎo fāngfǎ shì bàn gōng bèi, hǎo xíguàn shòuyì zhōngshēn.", k: "하오 팡파 스 반 공 베이, 하오 시관 서우이 종션.", m: "좋은 방법은 노력의 반으로 배의 효과를 얻고, 좋은 습관은 평생 도움이 된다." },
+        { title: "학습표어 8", meta: "학습 관련 표어 (학습 관련 표어들.pdf)", h: "志存高远，心系天下。", p: "Zhì cún gāoyuǎn, xīn xì tiānxià.", k: "즈 춘 가오위엔, 신 시 티엔시아.", m: "뜻은 높고 원대하게 품고, 마음은 천하에 둔다." },
+        { title: "학습표어 9", meta: "학습 관련 표어 (학습 관련 표어들.pdf)", h: "志在千里，壮心不已。", p: "Zhì zài qiānlǐ, zhuàngxīn bù yǐ.", k: "즈 자이 치엔리, 주앙신 부 이.", m: "뜻은 천 리에 있으니, 원대한 마음은 그치지 않는다." },
+        { title: "학습표어 10", meta: "학습 관련 표어 (학습 관련 표어들.pdf)", h: "求真尚美，砺志笃行。", p: "Qiú zhēn shàng měi, lì zhì dǔ xíng.", k: "치우 전 샹 메이, 리 즈 두 싱.", m: "참을 추구하고 아름다움을 숭상하며, 뜻을 갈고닦아 성실히 행한다." },
+        { title: "학습표어 11", meta: "학습 관련 표어 (학습 관련 표어들.pdf)", h: "立志宜思真品格，读书须尽苦功夫。", p: "Lì zhì yí sī zhēn pǐngé, dúshū xū jìn kǔ gōngfu.", k: "리 즈 이 쓰 전 핑거, 두슈 쉬 진 쿠 공푸.", m: "뜻을 세울 때는 참된 품격을 생각하고, 공부할 때는 각고의 노력을 다하라." },
+        { title: "학습표어 12", meta: "학습 관련 표어 (학습 관련 표어들.pdf)", h: "业精于勤，荒于嬉；行成于思，毁于随。", p: "Yè jīng yú qín, huāng yú xī; xíng chéng yú sī, huǐ yú suí.", k: "예 징 위 친, 황 위 시; 싱 청 위 쓰, 후이 위 수이.", m: "학업은 부지런함에서 정교해지고 놀이로 거칠어지며, 행동은 생각에서 이루어지고 게으름으로 무너진다." },
+        { title: "학습표어 13", meta: "학습 관련 표어 (학습 관련 표어들.pdf)", h: "学海无涯勤可渡，书山万仞志能攀。", p: "Xué hǎi wú yá qín kě dù, shū shān wàn rèn zhì néng pān.", k: "쉬에 하이 우 야 친 커 두, 슈 샨 완 런 즈 넝 판.", m: "배움의 바다는 끝없으나 부지런함으로 건널 수 있고, 책의 산은 높으나 뜻으로 오를 수 있다." },
+        { title: "학습표어 14", meta: "학습 관련 표어 (학습 관련 표어들.pdf)", h: "天道酬勤，宁静致远。", p: "Tiāndào chóu qín, níngjìng zhì yuǎn.", k: "티엔다오 처우 친, 닝징 즈 위엔.", m: "하늘은 부지런한 자에게 보답하고, 고요한 마음이 원대함에 이르게 한다." },
+        { title: "학습표어 15", meta: "학습 관련 표어 (학습 관련 표어들.pdf)", h: "宝剑锋从磨砺出，梅花香自苦寒来。", p: "Bǎojiàn fēng cóng mólì chū, méihuā xiāng zì kǔhán lái.", k: "바오지엔 펑 총 모리 추, 메이화 시앙 즈 쿠한 라이.", m: "보검의 날카로움은 갈고닦음에서 나오고, 매화의 향기는 혹독한 추위에서 온다." },
+        { title: "학습표어 16", meta: "학습 관련 표어 (학습 관련 표어들.pdf)", h: "知识改变命运。", p: "Zhīshi gǎibiàn mìngyùn.", k: "즈스 가이비엔 밍윈.", m: "지식이 운명을 바꾼다." },
+        { title: "학습표어 17", meta: "학습 관련 표어 (학습 관련 표어들.pdf)", h: "博学、审问、慎思、明辨、笃行。", p: "Bóxué, shěnwèn, shènsī, míngbiàn, dǔxíng.", k: "보쉬에, 션원, 션쓰, 밍비엔, 두싱.", m: "널리 배우고, 자세히 묻고, 신중히 생각하고, 명백히 분별하며, 성실히 행한다." },
+        { title: "학습표어 18", meta: "학습 관련 표어 (학습 관련 표어들.pdf)", h: "今天的努力，明天的实力。", p: "Jīntiān de nǔlì, míngtiān de shílì.", k: "진티엔 더 누리, 밍티엔 더 스리.", m: "오늘의 노력이 내일의 실력이 된다." },
+        { title: "학습표어 19", meta: "학습 관련 표어 (학습 관련 표어들.pdf)", h: "含泪播种的人一定能含笑收获。", p: "Hánlèi bōzhòng de rén yīdìng néng hánxiào shōuhuò.", k: "한레이 보종 더 런 이딩 넝 한시아오 서우후어.", m: "눈물 흘리며 씨를 뿌리는 사람은 반드시 미소 지으며 거둔다." },
+        { title: "학습표어 20", meta: "학습 관련 표어 (학습 관련 표어들.pdf)", h: "精诚所至，金石为开。", p: "Jīngchéng suǒ zhì, jīnshí wéi kāi.", k: "징청 수어 즈, 진스 웨이 카이.", m: "정성이 지극하면 쇠와 돌도 열린다." }
       ]
     });
 
@@ -1730,23 +1913,23 @@ function doPost(e) {
         document.getElementById("studentId").focus();
         return;
       }
-      const btn = document.getElementById("recordBtn");
+      const btn = document.getElementById("recordBtn"); const btnTop = document.getElementById("recordBtnTop");
       if (activeRecognition) {
         try { activeRecognition.stop(); } catch (e) {}
         activeRecognition = null;
-        btn.textContent = "🎤 읽기 녹음·테스트 시작";
+        btn.textContent = "🎤 읽기 녹음·테스트 시작"; if (btnTop) btnTop.textContent = "🎤 읽기 녹음";
         return;
       }
       const rec = new SpeechRecognition();
       activeRecognition = rec;
       rec.lang = "zh-CN";
       rec.interimResults = false;
-      btn.textContent = "🎙 듣는 중... (다시 누르면 종료)";
+      btn.textContent = "🎙 듣는 중... (다시 누르면 종료)"; if (btnTop) btnTop.textContent = "🎙 듣는 중...";
       try {
         rec.start();
       } catch (e) {
         activeRecognition = null;
-        btn.textContent = "🎤 읽기 녹음·테스트 시작";
+        btn.textContent = "🎤 읽기 녹음·테스트 시작"; if (btnTop) btnTop.textContent = "🎤 읽기 녹음";
         return;
       }
 
@@ -1767,11 +1950,11 @@ function doPost(e) {
       };
       rec.onend = () => {
         activeRecognition = null;
-        btn.textContent = "🎤 읽기 녹음·테스트 시작";
+        btn.textContent = "🎤 읽기 녹음·테스트 시작"; if (btnTop) btnTop.textContent = "🎤 읽기 녹음";
       };
       rec.onerror = (e) => {
         activeRecognition = null;
-        btn.textContent = "🎤 읽기 녹음·테스트 시작";
+        btn.textContent = "🎤 읽기 녹음·테스트 시작"; if (btnTop) btnTop.textContent = "🎤 읽기 녹음";
         if (e.error === "aborted" || e.error === "no-speech") return;
         if (e.error === "not-allowed") {
           alert("마이크 권한이 차단되어 있습니다. 주소창 또는 팝업에서 [사이트에 있는 동안 허용]을 선택해 주세요.");
