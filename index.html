@@ -246,6 +246,30 @@
       color: var(--ink-mid);
     }
 
+
+    .word-card {
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+    .word-card:hover {
+      background: rgba(235, 227, 212, 0.9);
+      transform: translateY(-1px);
+    }
+    .word-card .word-hint {
+      font-size: 0.78rem;
+      color: var(--ink-light);
+      font-weight: normal;
+      margin-left: 8px;
+    }
+    .word-details.word-hidden {
+      display: none !important;
+    }
+    button.practice-active {
+      background: #4a6b82 !important;
+      color: #fff !important;
+      border-color: #4a6b82 !important;
+    }
+
     .hidden { display: none !important; }
 
     .audio-controls {
@@ -517,6 +541,7 @@
           <input type="text" id="teacherGoogleId" placeholder="구글 아이디 또는 이메일 입력" style="width:210px; padding:6px 10px; font-size:0.85rem;" />
           <button class="jade" onclick="enterTeacherMode()">입장하기</button>
           <button onclick="openMySheet()">📊 내 시트 연결/열기</button>
+          <button id="practiceModeBtn" onclick="togglePracticeMode()" title="시트 연결 없이 혼자서 자유롭게 낭독·타자 연습">👤 개인 연습</button>
           <button onclick="setAuthorAutoSheet()">🔑 원작자(신윤기) 자동 시트 연결</button>
         </div>
       </div>
@@ -880,7 +905,36 @@ function doPost(e) {
     sheet.getRange(1,1,1,HEADERS.length).setValues([HEADERS]).setFontWeight('bold');
     sheet.setFrozenRows(1);
   }
-  sheet.appendRow([new Date(), cls, data.studentId||'', data.studentName||'', data.title||'', data.hanzi||'', data.transcript||'', data.accuracy||0, data.typingCpm||0, data.typingAcc||0, data.typingTime||0, data.memo||'']);
+  const sId = String(data.studentId || '').trim();
+  const sTitle = String(data.title || '').trim();
+  const newAcc = Number(data.accuracy || 0);
+
+  // 같은 학번 + 같은 문장 기존 기록 정리:
+  // 1) 새 점수가 더 높으면 기존 낮은 점수 기록 자동 삭제
+  // 2) 최근 3개 기록만 유지
+  if (sheet.getLastRow() >= 2 && sId && sTitle) {
+    const allRows = sheet.getRange(2, 1, sheet.getLastRow() - 1, HEADERS.length).getValues();
+    const sameRows = [];
+    for (let i = 0; i < allRows.length; i++) {
+      if (String(allRows[i][2] || '').trim() === sId && String(allRows[i][4] || '').trim() === sTitle) {
+        sameRows.push({ rowNum: i + 2, acc: Number(allRows[i][7] || 0), date: new Date(allRows[i][0]).getTime() });
+      }
+    }
+    const rowsToDelete = [];
+    // 새 결과보다 점수가 낮은 기존 기록 삭제
+    sameRows.forEach(r => {
+      if (newAcc > r.acc) rowsToDelete.push(r.rowNum);
+    });
+    // 삭제되지 않고 남은 기록 중 최근 2개만 남기고 나머지(새 기록 포함 총 3개 유지) 삭제
+    const remaining = sameRows.filter(r => !rowsToDelete.includes(r.rowNum)).sort((a, b) => b.date - a.date);
+    if (remaining.length >= 3) {
+      remaining.slice(2).forEach(r => rowsToDelete.push(r.rowNum));
+    }
+    // 아래 행부터 역순으로 삭제해야 행 번호가 밀리지 않음
+    [...new Set(rowsToDelete)].sort((a, b) => b - a).forEach(rn => sheet.deleteRow(rn));
+  }
+
+  sheet.appendRow([new Date(), cls, sId, data.studentName||'', sTitle, data.hanzi||'', data.transcript||'', newAcc, data.typingCpm||0, data.typingAcc||0, data.typingTime||0, data.memo||'']);
   if (sheet.getLastRow() > 2) sheet.getRange(2,1,sheet.getLastRow()-1,HEADERS.length).sort({column:3,ascending:true});
   return ContentService.createTextOutput(JSON.stringify({status:'success'})).setMimeType(ContentService.MimeType.JSON);
 }
@@ -1852,15 +1906,39 @@ function doPost(e) {
       document.getElementById("poemMeta").textContent = poem.meta || "";
       const list = document.getElementById("verseList");
       list.innerHTML = "";
+      const isHunminWordMode = (poem.title || "").includes("훈민정음") && (poem.title || "").includes("단어");
       poem.lines.forEach(line => {
         const div = document.createElement("div");
-        div.className = "verse-item";
-        div.innerHTML = `
-          <div class="hanzi">${line.h}</div>
-          <div class="pinyin">${line.p || (/[\u4e00-\u9fff]/.test(line.h) && window.pinyinPro ? (/[A-Za-z]{2,}/.test(line.h) ? line.h.split("/").filter(s => /[\u4e00-\u9fff]/.test(s)).map(s => window.pinyinPro.pinyin(s.trim())).join(" ") : window.pinyinPro.pinyin(line.h.replace(/\//g, ""))) : "")}</div>
-          <div class="hangul-pron">${line.k ? "[" + line.k + "]" : ""}</div>
-          <div class="meaning">${line.m || ""}</div>
-        `;
+        const pyText = line.p || (/[\u4e00-\u9fff]/.test(line.h) && window.pinyinPro ? (/[A-Za-z]{2,}/.test(line.h) ? line.h.split("/").filter(s => /[\u4e00-\u9fff]/.test(s)).map(s => window.pinyinPro.pinyin(s.trim())).join(" ") : window.pinyinPro.pinyin(line.h.replace(/\//g, ""))) : "");
+        if (isHunminWordMode) {
+          div.className = "verse-item word-card";
+          div.title = "클릭하면 발음과 뜻을 볼 수 있습니다.";
+          div.innerHTML = `
+            <div class="hanzi">${line.h} <span class="word-hint">👆 눌러서 발음·뜻 보기</span></div>
+            <div class="word-details word-hidden">
+              <div class="pinyin">${pyText}</div>
+              <div class="hangul-pron">${line.k ? "[" + line.k + "]" : ""}</div>
+              <div class="meaning">${line.m || ""}</div>
+            </div>
+          `;
+          div.onclick = () => {
+            const details = div.querySelector(".word-details");
+            const hint = div.querySelector(".word-hint");
+            if (details) {
+              const willShow = details.classList.contains("word-hidden");
+              details.classList.toggle("word-hidden");
+              if (hint) hint.textContent = willShow ? "🔽 닫기" : "👆 눌러서 발음·뜻 보기";
+            }
+          };
+        } else {
+          div.className = "verse-item";
+          div.innerHTML = `
+            <div class="hanzi">${line.h}</div>
+            <div class="pinyin">${pyText}</div>
+            <div class="hangul-pron">${line.k ? "[" + line.k + "]" : ""}</div>
+            <div class="meaning">${line.m || ""}</div>
+          `;
+        }
         list.appendChild(div);
       });
       applyToggleVisibility();
@@ -2270,7 +2348,46 @@ function doPost(e) {
       window.speechSynthesis.cancel();
     }
 
+    let isPracticeMode = false;
+    function togglePracticeMode() {
+      isPracticeMode = !isPracticeMode;
+      const pBtn = document.getElementById("practiceModeBtn");
+      const badge = document.getElementById("teacherStatusBadge");
+      const gasContainer = document.getElementById("gasUrlContainer");
+      if (isPracticeMode) {
+        if (pBtn) { pBtn.classList.add("practice-active"); pBtn.textContent = "👤 개인 연습 중 (해제)"; }
+        if (badge) { badge.textContent = "개인 연습 모드 (시트 연결 없이 자유 학습)"; badge.style.color = "#4a6b82"; }
+        if (gasContainer) gasContainer.classList.add("hidden");
+        alert("[개인 연습] 모드가 켜졌습니다.\n학번·시트 연결 없이 낭독 듣기, 녹음 테스트, 타자 연습을 자유롭게 이용할 수 있습니다.");
+      } else {
+        if (pBtn) { pBtn.classList.remove("practice-active"); pBtn.textContent = "👤 개인 연습"; }
+        if (badge) { badge.textContent = "미인증 (타교사는 구글 아이디 입력 후 입장)"; badge.style.color = "var(--accent-red)"; }
+        if (gasContainer) gasContainer.classList.remove("hidden");
+      }
+    }
+
     let activeRecognition = null;
+    let isManualRecording = false;
+    let recordingTimeoutId = null;
+    let accumulatedTranscript = "";
+    const MAX_RECORDING_MS = 3 * 60 * 1000; // 최대 3분 유지
+
+    function stopManualRecording() {
+      isManualRecording = false;
+      if (recordingTimeoutId) {
+        clearTimeout(recordingTimeoutId);
+        recordingTimeoutId = null;
+      }
+      if (activeRecognition) {
+        try { activeRecognition.stop(); } catch (e) {}
+        activeRecognition = null;
+      }
+      const btn = document.getElementById("recordBtn");
+      const btnTop = document.getElementById("recordBtnTop");
+      if (btn) btn.textContent = "🎤 읽기 녹음·테스트 시작";
+      if (btnTop) btnTop.textContent = "🎤 읽기 녹음";
+    }
+
     function startRecognition() {
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRecognition) {
@@ -2278,62 +2395,98 @@ function doPost(e) {
         return;
       }
       const sId = document.getElementById("studentId").value.trim();
-      if (!sId) {
-        alert("읽기 낭독을 시작하기 전에 먼저 상단의 [학번]을 입력해 주세요.\n(예: 9999 또는 90999 입력 시 자동으로 9-9 시트가 생성됩니다.)");
+      if (!sId && !isPracticeMode) {
+        alert("읽기 낭독을 시작하기 전에 상단의 [학번]을 입력하거나 [👤 개인 연습] 버튼을 눌러주세요.");
         document.getElementById("studentId").focus();
         return;
       }
-      const btn = document.getElementById("recordBtn"); const btnTop = document.getElementById("recordBtnTop");
-      if (activeRecognition) {
-        try { activeRecognition.stop(); } catch (e) {}
-        activeRecognition = null;
-        btn.textContent = "🎤 읽기 녹음·테스트 시작"; if (btnTop) btnTop.textContent = "🎤 읽기 녹음";
-        return;
-      }
-      const rec = new SpeechRecognition();
-      activeRecognition = rec;
-      rec.lang = "zh-CN";
-      rec.interimResults = false;
-      btn.textContent = "🎙 듣는 중... (다시 누르면 종료)"; if (btnTop) btnTop.textContent = "🎙 듣는 중...";
-      try {
-        rec.start();
-      } catch (e) {
-        activeRecognition = null;
-        btn.textContent = "🎤 읽기 녹음·테스트 시작"; if (btnTop) btnTop.textContent = "🎤 읽기 녹음";
+      const btn = document.getElementById("recordBtn");
+      const btnTop = document.getElementById("recordBtnTop");
+
+      // 이미 녹음 중이면 사용자가 직접 중지 버튼을 누른 것으로 처리
+      if (isManualRecording) {
+        stopManualRecording();
+        if (accumulatedTranscript && !isPracticeMode) {
+          setTimeout(() => {
+            if (confirm("낭독 녹음이 종료되었습니다!\n[시트를 제출하시겠습니까?]")) {
+              submitToSheet(false);
+            }
+          }, 200);
+        }
         return;
       }
 
-      rec.onresult = (e) => {
-        const transcript = e.results[0][0].transcript;
-        lastTranscript = transcript;
-        const rawTarget = currentPoem.lines.map(l => l.h).join(" ");
-        const zhOnlyTarget = /[\u4e00-\u9fff]/.test(rawTarget) ? rawTarget.replace(/[^\u4e00-\u9fff]/g, "") : rawTarget;
-        const target = cleanHanzi(zhOnlyTarget);
-        const spoken = cleanHanzi(transcript);
-        lastAccuracy = calcSimilarity(target, spoken);
-        document.getElementById("transcriptText").textContent = transcript;
-        document.getElementById("accuracyBadge").textContent = lastAccuracy + "% (" + (evalMode === "strict" ? "엄격" : "관대") + ")";
-        // 낭독 후 제출 확인
-        setTimeout(() => {
-          if (confirm("낭독 인식이 완료되었습니다!\n[시트를 제출하시겠습니까?]")) {
-            submitToSheet(false);
-          }
-        }, 200);
-      };
-      rec.onend = () => {
-        activeRecognition = null;
-        btn.textContent = "🎤 읽기 녹음·테스트 시작"; if (btnTop) btnTop.textContent = "🎤 읽기 녹음";
-      };
-      rec.onerror = (e) => {
-        activeRecognition = null;
-        btn.textContent = "🎤 읽기 녹음·테스트 시작"; if (btnTop) btnTop.textContent = "🎤 읽기 녹음";
-        if (e.error === "aborted" || e.error === "no-speech") return;
-        if (e.error === "not-allowed") {
-          alert("마이크 권한이 차단되어 있습니다. 주소창 또는 팝업에서 [사이트에 있는 동안 허용]을 선택해 주세요.");
-          return;
+      isManualRecording = true;
+      accumulatedTranscript = "";
+      if (btn) btn.textContent = "⏹ 녹음 중지 (최대 3분 유지)";
+      if (btnTop) btnTop.textContent = "⏹ 녹음 중지";
+
+      // 최대 3분 타이머 설정
+      recordingTimeoutId = setTimeout(() => {
+        if (isManualRecording) {
+          stopManualRecording();
+          alert("최대 녹음 시간(3분)이 되어 자동으로 종료되었습니다.");
         }
-        alert("음성 인식 오류: " + e.error);
+      }, MAX_RECORDING_MS);
+
+      const createAndStart = () => {
+        if (!isManualRecording) return;
+        const rec = new SpeechRecognition();
+        activeRecognition = rec;
+        rec.lang = "zh-CN";
+        rec.continuous = true;
+        rec.interimResults = true;
+
+        rec.onresult = (e) => {
+          let finalPart = "";
+          for (let i = e.resultIndex; i < e.results.length; i++) {
+            if (e.results[i].isFinal) {
+              finalPart += e.results[i][0].transcript;
+            }
+          }
+          if (finalPart) {
+            accumulatedTranscript += (accumulatedTranscript ? " " : "") + finalPart.trim();
+            lastTranscript = accumulatedTranscript;
+            const rawTarget = currentPoem.lines.map(l => l.h).join(" ");
+            const zhOnlyTarget = /[\u4e00-\u9fff]/.test(rawTarget) ? rawTarget.replace(/[^\u4e00-\u9fff]/g, "") : rawTarget;
+            const target = cleanHanzi(zhOnlyTarget);
+            const spoken = cleanHanzi(lastTranscript);
+            lastAccuracy = calcSimilarity(target, spoken);
+            document.getElementById("transcriptText").textContent = lastTranscript;
+            document.getElementById("accuracyBadge").textContent = lastAccuracy + "% (" + (evalMode === "strict" ? "엄격" : "관대") + ")";
+          }
+        };
+
+        rec.onend = () => {
+          // 사용자가 직접 중지하지 않았고 3분 이내라면 브라우저가 임의로 끊어도 자동 재시작
+          if (isManualRecording) {
+            try {
+              setTimeout(() => createAndStart(), 150);
+            } catch (err) {
+              stopManualRecording();
+            }
+          } else {
+            activeRecognition = null;
+          }
+        };
+
+        rec.onerror = (e) => {
+          if (e.error === "not-allowed") {
+            stopManualRecording();
+            alert("마이크 권한이 차단되어 있습니다. 주소창 또는 팝업에서 [사이트에 있는 동안 허용]을 선택해 주세요.");
+            return;
+          }
+          // no-speech, aborted 등은 onend에서 자동 재시작되도록 무시
+        };
+
+        try {
+          rec.start();
+        } catch (e) {
+          stopManualRecording();
+        }
       };
+
+      createAndStart();
     }
 
     let evalMode = "lenient";
@@ -2590,6 +2743,10 @@ function doPost(e) {
     }
 
     async function submitToSheet(isAuto = false) {
+      if (isPracticeMode) {
+        if (!isAuto) alert("[개인 연습] 모드에서는 구글 시트로 제출하지 않습니다.\n자유롭게 연습하고, 제출이 필요하면 [개인 연습 중 (해제)] 버튼을 눌러 해제하세요.");
+        return;
+      }
       const url = document.getElementById("gasUrl").value.trim();
       if (!url) {
         if (!isAuto) alert("구글 시트 웹앱 URL을 먼저 입력해 주세요.");
