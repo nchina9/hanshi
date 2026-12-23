@@ -1912,23 +1912,17 @@ function doPost(e) {
         const pyText = line.p || (/[\u4e00-\u9fff]/.test(line.h) && window.pinyinPro ? (/[A-Za-z]{2,}/.test(line.h) ? line.h.split("/").filter(s => /[\u4e00-\u9fff]/.test(s)).map(s => window.pinyinPro.pinyin(s.trim())).join(" ") : window.pinyinPro.pinyin(line.h.replace(/\//g, ""))) : "");
         if (isHunminWordMode) {
           div.className = "verse-item word-card";
-          div.title = "클릭하면 발음과 뜻을 볼 수 있습니다.";
+          div.title = "클릭하면 해당 단어의 발음을 즉시 들을 수 있습니다.";
           div.innerHTML = `
-            <div class="hanzi">${line.h} <span class="word-hint">👆 눌러서 발음·뜻 보기</span></div>
-            <div class="word-details word-hidden">
+            <div class="hanzi">${line.h} <span class="word-hint">🔊 눌러서 발음 듣기</span></div>
+            <div class="word-details">
               <div class="pinyin">${pyText}</div>
               <div class="hangul-pron">${line.k ? "[" + line.k + "]" : ""}</div>
               <div class="meaning">${line.m || ""}</div>
             </div>
           `;
           div.onclick = () => {
-            const details = div.querySelector(".word-details");
-            const hint = div.querySelector(".word-hint");
-            if (details) {
-              const willShow = details.classList.contains("word-hidden");
-              details.classList.toggle("word-hidden");
-              if (hint) hint.textContent = willShow ? "🔽 닫기" : "👆 눌러서 발음·뜻 보기";
-            }
+            speakSingleWord(line.h);
           };
         } else {
           div.className = "verse-item";
@@ -2229,6 +2223,33 @@ function doPost(e) {
       utter.pitch = pitch;
       utter.rate = baseRate;
       window.speechSynthesis.speak(utter);
+    }
+
+    function speakSingleWord(wordText) {
+      stopSpeech();
+      const text = normalizeClassicalPronunciationForTTS((wordText || "").replace(/\//g, "").trim());
+      if (!text) return;
+      const voiceSelect = document.getElementById("voiceSelect");
+      const voiceMode = voiceSelect ? voiceSelect.value : "youdao_f";
+      if (voiceMode === "youdao_f") {
+        const audioUrl = "https://dict.youdao.com/dictvoice?audio=" + encodeURIComponent(text) + "&le=zh";
+        const audio = new Audio(audioUrl);
+        currentAudio = audio;
+        applyAudioSpeed(audio, 1.0);
+        audio.onerror = () => {
+          currentAudio = null;
+          playBrowserTTS(text, 1.0, "youdao_f");
+        };
+        const p = audio.play();
+        if (p && typeof p.then === "function") {
+          p.catch(() => {
+            currentAudio = null;
+            playBrowserTTS(text, 1.0, "youdao_f");
+          });
+        }
+        return;
+      }
+      playBrowserTTS(text, 1.0, voiceMode);
     }
 
     function speakAll(rate = 1.0) {
