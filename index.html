@@ -1925,13 +1925,17 @@ function doPost(e) {
             speakSingleWord(line.h);
           };
         } else {
-          div.className = "verse-item";
+          div.className = "verse-item word-card";
+          div.title = "클릭하면 이 문장의 발음을 즉시 들을 수 있습니다.";
           div.innerHTML = `
-            <div class="hanzi">${line.h}</div>
+            <div class="hanzi">${line.h} <span class="word-hint">🔊 눌러서 듣기</span></div>
             <div class="pinyin">${pyText}</div>
             <div class="hangul-pron">${line.k ? "[" + line.k + "]" : ""}</div>
             <div class="meaning">${line.m || ""}</div>
           `;
+          div.onclick = () => {
+            speakSingleWord(line.h);
+          };
         }
         list.appendChild(div);
       });
