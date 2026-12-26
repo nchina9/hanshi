@@ -1892,13 +1892,7 @@ function doPost(e) {
           badge.style.color = "var(--accent-jade)";
         }
       }
-      // 자신 PC에 저장해 둔 exec URL 계속 유지
-      const savedGasUrl = localStorage.getItem("teacherGasUrl") || localStorage.getItem("authorGasUrl") || "";
-      if (savedGasUrl && document.getElementById("gasUrl")) {
-        document.getElementById("gasUrl").value = savedGasUrl;
-      }
-
-      // 학생용 QR 접속 파라미터 처리 (?poem=인덱스 또는 ?quotes=주제:인덱스,... 또는 ?gas=...)
+      // 학생용 QR 접속 파라미터를 최우선으로 확인 (?poem=인덱스 또는 ?quotes=주제:인덱스,... 또는 ?gas=...)
       try {
         const params = new URLSearchParams(window.location.search);
         const pGas = params.get("gas");
@@ -1907,7 +1901,14 @@ function doPost(e) {
         const isStudentQR = Boolean(pGas || pPoem !== null || pQuotes);
 
         if (pGas) {
-          document.getElementById("gasUrl").value = pGas;
+          document.getElementById("gasUrl").value = pGas.trim();
+          sessionStorage.setItem("qrStudentGasUrl", pGas.trim());
+        } else if (!isStudentQR) {
+          // 일반 교사 접속 시에만 본인 아이디에 저장된 exec URL 불러오기 (원작자 URL 자동 섞임 방지)
+          const savedGasUrl = localStorage.getItem(getTeacherKey("teacherGasUrl")) || "";
+          if (savedGasUrl && document.getElementById("gasUrl")) {
+            document.getElementById("gasUrl").value = savedGasUrl;
+          }
         }
         if (isStudentQR) {
           const gasContainer = document.getElementById("gasUrlContainer");
@@ -2055,7 +2056,7 @@ function doPost(e) {
       } catch (e) {}
 
       // GAS URL이 있으면 시트 '공유문장' 탭으로 전송하여 타교사와 상호 교류
-      const url = document.getElementById("gasUrl").value.trim();
+      const url = (sessionStorage.getItem("qrStudentGasUrl") || document.getElementById("gasUrl").value || "").trim();
       if (url) {
         try {
           await fetch(url, {
@@ -2655,6 +2656,11 @@ function doPost(e) {
       }
     }
 
+    function getTeacherKey(base) {
+      const id = (document.getElementById("teacherGoogleId") ? document.getElementById("teacherGoogleId").value.trim() : "") || localStorage.getItem("teacherGoogleId") || "default";
+      return base + "_" + encodeURIComponent(id.toLowerCase());
+    }
+
     function enterTeacherMode() {
       const id = document.getElementById("teacherGoogleId").value.trim();
       if (!id) {
@@ -2662,12 +2668,26 @@ function doPost(e) {
         return;
       }
       localStorage.setItem("teacherGoogleId", id);
+      const gasInput = document.getElementById("gasUrl");
+      const myGasUrl = localStorage.getItem(getTeacherKey("teacherGasUrl")) || "";
+      if (gasInput) {
+        gasInput.value = myGasUrl;
+      }
       const badge = document.getElementById("teacherStatusBadge");
       if (badge) {
-        badge.textContent = "입장 완료: " + id + " (개별 시트 URL을 입력해 연동하세요)";
+        if (myGasUrl) {
+          badge.textContent = "입장 완료: " + id + " (내 시트 웹앱 URL 연결됨)";
+        } else {
+          badge.textContent = "입장 완료: " + id + " (본인의 웹앱 URL을 입력해 주세요)";
+        }
         badge.style.color = "var(--accent-jade)";
       }
-      alert(id + " 선생님으로 입장되었습니다. 본인의 구글 시트 웹앱 URL을 입력하시면 학급 기록 및 공유 문장 기능이 작동합니다.");
+      if (!myGasUrl) {
+        alert(id + " 선생님으로 입장되었습니다.\n이전 사용자(원작자) 시트와 섞이지 않도록 [구글 시트 웹앱 URL] 칸을 비웠습니다.\n본인이 배포한 웹앱 URL(https://script.google.com/macros/s/.../exec)을 입력해 주세요.");
+        if (gasInput) gasInput.focus();
+      } else {
+        alert(id + " 선생님으로 입장되었습니다. 저장된 본인 웹앱 URL이 자동으로 연결되었습니다.");
+      }
     }
 
     function setAuthorAutoSheet() {
@@ -2872,20 +2892,25 @@ function doPost(e) {
     // exec URL PC 자동 유지
     function saveGasUrl() {
       const val = document.getElementById("gasUrl").value.trim();
-      if (val) localStorage.setItem("teacherGasUrl", val);
+      if (val) {
+        localStorage.setItem(getTeacherKey("teacherGasUrl"), val);
+      } else {
+        localStorage.removeItem(getTeacherKey("teacherGasUrl"));
+      }
     }
 
     // 사본 복사한 교사가 시트 연결 버튼 누르면 자신의 시트로 바로 이동
     function openMySheet() {
-      const savedSheetUrl = localStorage.getItem("teacherMySheetUrl") || "";
+      const key = getTeacherKey("teacherMySheetUrl");
+      const savedSheetUrl = localStorage.getItem(key) || "";
       if (savedSheetUrl) {
         window.open(savedSheetUrl, "_blank", "noopener,noreferrer");
         return;
       }
-      const input = prompt("복사하신 본인 구글 시트 주소(URL)를 입력해 주세요.\n(한 번 입력하면 이 PC에 저장되어 다음부터 바로 열립니다.)");
+      const input = prompt("복사하신 본인 구글 시트 주소(URL)를 입력해 주세요.\n(교사 아이디별로 분리 저장되어 원작자 시트와 섞이지 않습니다.)");
       if (input && input.trim()) {
         const cleanUrl = input.trim();
-        localStorage.setItem("teacherMySheetUrl", cleanUrl);
+        localStorage.setItem(key, cleanUrl);
         window.open(cleanUrl, "_blank", "noopener,noreferrer");
       }
     }
@@ -2985,8 +3010,14 @@ function doPost(e) {
     function openQRModal(mode) {
       const base = window.location.origin + window.location.pathname;
       const gas = document.getElementById("gasUrl").value.trim();
+      if (!gas || !gas.includes("/exec")) {
+        alert("학생용 QR을 만들기 전에 먼저 [구글 시트 웹앱 URL] 칸에\n본인이 배포한 웹 앱 URL(https://script.google.com/macros/s/.../exec)을 입력해 주세요.\n(URL이 없으면 학생 기록이 선생님 시트로 전송되지 않습니다.)");
+        const gasEl = document.getElementById("gasUrl");
+        if (gasEl) gasEl.focus();
+        return;
+      }
       const params = new URLSearchParams();
-      if (gas) params.set("gas", gas);
+      params.set("gas", gas);
 
       let title = "📱 학생용 QR 코드";
       if (mode === "current") {
